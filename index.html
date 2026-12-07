@@ -1,1033 +1,648 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Engineering IV GoKart | AI Project Assistant</title>
-  <!-- Google Fonts: Inter & JetBrains Mono for technical specs -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            carbon: {
-              950: '#090a0d',
-              900: '#101218',
-              800: '#181b24',
-              700: '#242936',
-            },
-            racing: {
-              amber: '#f59e0b',
-              red: '#ef4444',
-              cyan: '#06b6d4',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <title>Engineering IV GoKart — AI Project Assistant</title>
+  <style>
+    :root {
+      --bg: #0d1015;
+      --surface: #161b22;
+      --surface-alt: #1f2630;
+      --border: #2d3643;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #ff5722;
+      --accent-hover: #ff7043;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --err: #f85149;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .status-pill.ok { color: var(--ok); border-color: rgba(63, 185, 80, 0.4); }
+    .status-pill.err { color: var(--err); border-color: rgba(248, 81, 73, 0.4); }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 700px) {
+      .controls-grid { grid-template-columns: 1fr; }
+    }
+
+    .input-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    select,
+    textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .sub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .sub-controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .sub-controls a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .sub-controls a:hover { text-decoration: underline; }
+
+    .drawer {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .drawer.open { display: block; }
+
+    .drawer textarea {
+      width: 100%;
+      min-height: 200px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      resize: vertical;
+      margin-top: 8px;
+    }
+
+    .drawer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      font-size: 0.8rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .chat-box {
+      flex: 1;
+      min-height: 360px;
+      max-height: 58vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .msg {
+      max-width: 84%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      line-height: 1.55;
+      font-size: 0.93rem;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+
+    .msg.system-note {
+      align-self: center;
+      max-width: 100%;
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: transparent;
+      border: 1px dashed var(--border);
+      text-align: center;
+    }
+
+    .msg.bot p { margin-bottom: 8px; }
+    .msg.bot p:last-child { margin-bottom: 0; }
+    .msg.bot ul, .msg.bot ol { margin: 6px 0 8px 20px; }
+    .msg.bot li { margin-bottom: 4px; }
+    .msg.bot code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+    }
+    .msg.bot pre {
+      background: #090c10;
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .msg.bot pre code { background: none; padding: 0; }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+    }
+
+    .composer input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+    }
+
+    .typing {
+      font-style: italic;
+      color: var(--muted);
+    }
+  </style>
 </head>
-<body class="bg-carbon-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
-
-  <!-- Top Navigation & API Key Configuration Header -->
-  <header class="bg-carbon-900/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      
-      <!-- Brand / Project Title -->
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
-            <!-- Racing Flag / Telemetry SVG Icon -->
-            <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18M4 4h11l-2 4 2 4H4" />
-              <circle cx="17.5" cy="17.5" r="3.5" />
-              <path stroke-linecap="round" d="M17.5 14v1.5M21 17.5h-1.5" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Engineering IV GoKart AI</h1>
-              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                CAPSTONE SPEC-BOT
-              </span>
-            </div>
-            <p class="text-xs text-slate-400">Ask technical questions grounded in our team's build documentation</p>
-          </div>
-        </div>
-
-        <!-- Mobile Specs Drawer Button -->
-        <button
-          id="openSpecsBtnMobile"
-          type="button"
-          class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-carbon-800 hover:bg-carbon-700 text-slate-200 border border-slate-700 transition"
-        >
-          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          <span>Project Specs</span>
-        </button>
-      </div>
-
-      <!-- API Key & Model Controls -->
-      <div class="flex flex-wrap items-center gap-2 bg-carbon-950/80 p-2 rounded-2xl border border-slate-800/90">
-        <!-- API Key Input + Show/Hide -->
-        <div class="relative flex-1 min-w-[200px] sm:w-64">
-          <input
-            id="apiKeyInput"
-            type="password"
-            placeholder="Paste Gemini API Key..."
-            autocomplete="off"
-            spellcheck="false"
-            class="w-full bg-carbon-800 text-xs sm:text-sm text-slate-100 placeholder-slate-500 pl-3 pr-9 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono"
-          />
-          <button
-            id="toggleKeyVisibilityBtn"
-            type="button"
-            title="Show or hide API key"
-            class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-200 rounded-lg"
-          >
-            <!-- Eye Open Icon -->
-            <svg id="eyeOpenIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-            </svg>
-            <!-- Eye Closed Icon -->
-            <svg id="eyeClosedIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Model Selector -->
-        <select
-          id="modelSelect"
-          aria-label="Select Gemini Model"
-          class="bg-carbon-800 text-xs sm:text-sm text-slate-200 px-3 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-amber-500 font-mono cursor-pointer"
-        >
-          <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-        </select>
-
-        <!-- Save to Browser Checkbox -->
-        <label class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-carbon-800/70 border border-slate-700/70 text-xs text-slate-300 cursor-pointer select-none hover:border-slate-600">
-          <input
-            id="saveKeyCheckbox"
-            type="checkbox"
-            class="rounded border-slate-600 bg-carbon-900 text-amber-500 focus:ring-amber-500"
-          />
-          <span>Save to Browser</span>
-        </label>
-
-        <!-- Clear Key Button -->
-        <button
-          id="clearKeyBtn"
-          type="button"
-          class="px-3 py-2 rounded-xl text-xs font-medium bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 transition"
-        >
-          Clear Key
-        </button>
-
-        <!-- Desktop View/Edit Specs Button -->
-        <button
-          id="openSpecsBtnDesktop"
-          type="button"
-          class="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
-          <span>View / Edit Project Specs</span>
-        </button>
-      </div>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">Eng IV</span>
+      <h1>GoKart Capstone AI Assistant</h1>
     </div>
-
-    <!-- Sub-bar with API Key Instructions & Status -->
-    <div class="bg-carbon-950/70 border-t border-slate-800/70 px-4 py-1.5">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-        <div class="flex items-center gap-2">
-          <span id="keyStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span id="keyStatusText">API key required to chat. Your key stays strictly in your browser and talks directly to Google's API.</span>
-        </div>
-        <a
-          href="https://aistudio.google.com/apikey"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-medium underline underline-offset-2"
-        >
-          <span>Get a free Gemini API key at Google AI Studio</span>
-          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
-        </a>
-      </div>
-    </div>
+    <span id="promptStatus" class="status-pill">Loading prompt.txt…</span>
   </header>
 
-  <!-- Main Chat Container -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-4 sm:py-6 flex flex-col gap-4 overflow-hidden">
-    
-    <!-- Telemetry Quick-Stats Strip -->
-    <section aria-label="GoKart Key Specifications" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      <div class="bg-carbon-900 border border-slate-800 rounded-2xl p-3">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Powertrain</div>
-        <div class="text-sm sm:text-base font-bold text-white mt-0.5">48V 5kW BLDC</div>
-        <div class="text-[11px] text-amber-400 font-mono">4.2:1 Chain Drive</div>
-      </div>
-      <div class="bg-carbon-900 border border-slate-800 rounded-2xl p-3">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Top Speed / 0-30</div>
-        <div class="text-sm sm:text-base font-bold text-white mt-0.5">44 mph / 3.4s</div>
-        <div class="text-[11px] text-cyan-400 font-mono">Tested Track Telemetry</div>
-      </div>
-      <div class="bg-carbon-900 border border-slate-800 rounded-2xl p-3">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Chassis & Mass</div>
-        <div class="text-sm sm:text-base font-bold text-white mt-0.5">1018 Steel Spaceframe</div>
-        <div class="text-[11px] text-slate-400 font-mono">142 kg Curb Weight</div>
-      </div>
-      <div class="bg-carbon-900 border border-slate-800 rounded-2xl p-3">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Braking System</div>
-        <div class="text-sm sm:text-base font-bold text-white mt-0.5">Hydraulic Dual-Circuit</div>
-        <div class="text-[11px] text-emerald-400 font-mono">30-0 mph in 28.5 ft</div>
-      </div>
-    </section>
-
-    <!-- Scrollable Chat History Box -->
-    <section
-      id="chatContainer"
-      aria-label="Conversation History"
-      class="flex-1 bg-carbon-900/70 border border-slate-800 rounded-2xl p-4 sm:p-6 overflow-y-auto space-y-5 min-h-[360px] max-h-[60vh] shadow-inner"
-    >
-      <!-- Initial Welcome Assistant Message -->
-      <div class="flex items-start gap-3">
-        <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 mt-0.5">
-          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
+  <main class="container">
+    <!-- API Key & Prompt Controls -->
+    <section class="panel">
+      <div class="controls-grid">
+        <div class="input-group">
+          <input
+            type="password"
+            id="apiKeyInput"
+            placeholder="Paste your free Gemini API key (AIza...)"
+            autocomplete="off"
+          />
+          <button type="button" id="toggleKeyBtn" title="Show/Hide Key">Show</button>
         </div>
-        <div class="bg-carbon-800 border border-slate-700/80 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-200 max-w-3xl leading-relaxed">
-          <p class="font-semibold text-white mb-1">Welcome to the Engineering IV GoKart Technical Assistant!</p>
-          <p class="text-slate-300">
-            I am loaded with our team's complete capstone documentation—covering chassis FEA, our 48V brushless powertrain, battery pack BMS specs, Ackermann steering geometry, hydraulic braking calculations, track test telemetry, and Bill of Materials.
-          </p>
-          <p class="text-slate-400 text-xs mt-2">
-            Paste your free Google Gemini API key in the top bar to start asking questions, or click <strong class="text-amber-400">View / Edit Project Specs</strong> to inspect the raw engineering spec sheet.
-          </p>
+
+        <select id="modelSelect" title="Gemini Model">
+          <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Recommended)</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Fastest)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Reasoning)</option>
+        </select>
+
+        <button type="button" id="togglePromptBtn">View / Edit prompt.txt</button>
+      </div>
+
+      <div class="sub-controls">
+        <div>
+          <label>
+            <input type="checkbox" id="rememberKeyChk" />
+            Save key in this browser (localStorage)
+          </label>
+          &nbsp;·&nbsp;
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
+            Get a free Gemini API key ↗
+          </a>
+        </div>
+        <button type="button" id="clearChatBtn">Clear Chat</button>
+      </div>
+
+      <!-- Collapsible System Prompt Drawer -->
+      <div id="promptDrawer" class="drawer">
+        <div style="font-size: 0.82rem; color: var(--muted);">
+          Loaded from <code>./prompt.txt</code>. Edits below apply immediately to your current session (update <code>prompt.txt</code> in GitHub to save permanently).
+        </div>
+        <textarea id="promptEditor" spellcheck="false"></textarea>
+        <div class="drawer-actions">
+          <span id="promptCharCount" style="font-size: 0.8rem; color: var(--muted);">0 chars</span>
+          <button type="button" id="reloadPromptBtn">Reload from prompt.txt</button>
         </div>
       </div>
     </section>
 
-    <!-- Suggested Starter Question Chips + Reset Chat -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div id="starterChips" class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          data-prompt="Give me a high-level overview of the Engineering IV GoKart project and its primary design goals."
-          class="starter-chip text-xs bg-carbon-900 hover:bg-carbon-800 text-slate-300 hover:text-amber-300 border border-slate-700/90 hover:border-amber-500/50 px-3 py-1.5 rounded-full transition"
-        >
-          Overview of the GoKart
-        </button>
-        <button
-          type="button"
-          data-prompt="What are the powertrain, battery pack, gear ratio, and top speed specifications?"
-          class="starter-chip text-xs bg-carbon-900 hover:bg-carbon-800 text-slate-300 hover:text-amber-300 border border-slate-700/90 hover:border-amber-500/50 px-3 py-1.5 rounded-full transition"
-        >
-          Powertrain &amp; top speed specs
-        </button>
-        <button
-          type="button"
-          data-prompt="Explain the braking system calculations, stopping distance test results, and safety interlocks."
-          class="starter-chip text-xs bg-carbon-900 hover:bg-carbon-800 text-slate-300 hover:text-amber-300 border border-slate-700/90 hover:border-amber-500/50 px-3 py-1.5 rounded-full transition"
-        >
-          Braking &amp; safety design
-        </button>
-        <button
-          type="button"
-          data-prompt="What were the key engineering trade-offs the team made across chassis weight, battery capacity, and budget?"
-          class="starter-chip text-xs bg-carbon-900 hover:bg-carbon-800 text-slate-300 hover:text-amber-300 border border-slate-700/90 hover:border-amber-500/50 px-3 py-1.5 rounded-full transition"
-        >
-          Key engineering trade-offs
-        </button>
+    <!-- Starter Questions -->
+    <section class="chips" id="starterChips">
+      <button type="button" class="chip">What are the motor and battery specs?</button>
+      <button type="button" class="chip">How was the chassis designed and tested?</button>
+      <button type="button" class="chip">What safety systems are built into the kart?</button>
+      <button type="button" class="chip">Break down the project budget and BOM.</button>
+    </section>
+
+    <!-- Chat Messages -->
+    <section class="chat-box" id="chatBox">
+      <div class="msg bot">
+        Welcome! Enter your Google Gemini API key above and ask anything about our <strong>Engineering IV GoKart</strong> design, specs, safety systems, or build progress.
       </div>
+    </section>
 
-      <button
-        id="resetChatBtn"
-        type="button"
-        class="text-xs text-slate-400 hover:text-slate-200 px-2.5 py-1.5 rounded-xl hover:bg-carbon-800 transition inline-flex items-center gap-1"
-      >
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        <span>New Chat</span>
-      </button>
-    </div>
-
-    <!-- Message Input Form -->
-    <form id="chatForm" class="bg-carbon-900 border border-slate-700/90 focus-within:border-amber-500/80 rounded-2xl p-2 flex items-end gap-2 shadow-lg">
-      <textarea
+    <!-- Message Input -->
+    <form class="composer" id="chatForm">
+      <input
+        type="text"
         id="userInput"
-        rows="1"
-        placeholder="Ask about chassis FEA, gear ratios, battery BMS, budget, or test results..."
-        class="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 px-3 py-2.5 resize-none focus:outline-none max-h-36"
-      ></textarea>
-      <button
-        id="sendBtn"
-        type="submit"
-        class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shrink-0 shadow-md shadow-amber-500/15"
-      >
-        <span>Send</span>
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
-        </svg>
-      </button>
+        placeholder="Ask about chassis FEA, gear ratio, battery pack, budget..."
+        required
+      />
+      <button type="submit" class="primary" id="sendBtn">Send</button>
     </form>
   </main>
 
-  <!-- Collapsible Modal / Drawer: View / Edit Project Specs -->
-  <div
-    id="specsModal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="specsModalTitle"
-    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-  >
-    <div class="bg-carbon-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <!-- Modal Header -->
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h2 id="specsModalTitle" class="text-base sm:text-lg font-bold text-white">Engineering IV GoKart — Project Knowledge Base</h2>
-          <p class="text-xs text-slate-400 mt-0.5">
-            This text is sent to Gemini as <code class="text-amber-400 font-mono">system_instruction</code>. Edit below to test custom specs in your current session.
-          </p>
-        </div>
-        <button
-          id="closeSpecsBtn"
-          type="button"
-          class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-carbon-800 transition"
-          aria-label="Close modal"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Modal Body: Editable Textarea -->
-      <div class="p-5 flex-1 overflow-y-auto flex flex-col gap-3">
-        <div id="specsToast" class="hidden px-3 py-2 rounded-xl text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-          Knowledge base updated for this browser session! Ask the chatbot a question to test your changes.
-        </div>
-        <textarea
-          id="specsEditorTextarea"
-          rows="18"
-          spellcheck="false"
-          class="w-full flex-1 bg-carbon-950 text-slate-200 font-mono text-xs leading-relaxed p-4 rounded-xl border border-slate-800 focus:outline-none focus:border-amber-500"
-        ></textarea>
-      </div>
-
-      <!-- Modal Footer -->
-      <div class="px-5 py-3.5 border-t border-slate-800 bg-carbon-950/60 flex flex-wrap items-center justify-between gap-2">
-        <button
-          id="resetSpecsBtn"
-          type="button"
-          class="px-3.5 py-2 rounded-xl text-xs font-medium bg-carbon-800 hover:bg-carbon-700 text-slate-300 border border-slate-700 transition"
-        >
-          Restore Default Specs
-        </button>
-        <div class="flex items-center gap-2">
-          <button
-            id="cancelSpecsBtn"
-            type="button"
-            class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition"
-          >
-            Close
-          </button>
-          <button
-            id="saveSpecsBtn"
-            type="button"
-            class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition"
-          >
-            Apply Specs to Session
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Application Logic -->
   <script>
-    /**
-     * ============================================================================
-     * ENGINEERING IV GOKART KNOWLEDGE BASE
-     * ============================================================================
-     * Replace the placeholder sections below with your student group's actual
-     * Engineering IV GoKart specifications, CAD/FEA findings, test telemetry,
-     * and Bill of Materials. Everything inside GOKART_KNOWLEDGE_BASE is passed
-     * to Gemini via `system_instruction` so responses remain grounded in your data.
-     */
-    const GOKART_KNOWLEDGE_BASE = `
-# PROJECT: ENGINEERING IV ELECTRIC ENDURANCE & AUTOCROSS GOKART ("APEX-IV")
+    const PROMPT_FILE_PATH = "./prompt.txt";
+    const STORAGE_KEY = "eng4_gokart_gemini_key";
 
-## 1. PROJECT OVERVIEW & DESIGN OBJECTIVES
-- Course: Engineering IV Senior Capstone Design Project (Fall/Spring Cohort)
-- Team Members: 5 Mechanical & Electrical Engineering Seniors
-- Vehicle Concept: High-efficiency, lightweight 48V electric sprint/autocross GoKart engineered for collegiate track competition and capstone design review.
-- Primary Engineering Targets:
-  1. Top speed >= 42 mph on a 300 ft straightaway.
-  2. 0–30 mph acceleration under 3.8 seconds.
-  3. Continuous 25-minute endurance runtime at 75% duty cycle without thermal derating.
-  4. Full stop from 30 mph in under 32 feet with redundant mechanical/hydraulic safety.
-  5. Total build cost strictly under $2,800 USD.
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const toggleKeyBtn = document.getElementById("toggleKeyBtn");
+    const rememberKeyChk = document.getElementById("rememberKeyChk");
+    const modelSelect = document.getElementById("modelSelect");
+    const togglePromptBtn = document.getElementById("togglePromptBtn");
+    const promptDrawer = document.getElementById("promptDrawer");
+    const promptEditor = document.getElementById("promptEditor");
+    const promptCharCount = document.getElementById("promptCharCount");
+    const reloadPromptBtn = document.getElementById("reloadPromptBtn");
+    const promptStatus = document.getElementById("promptStatus");
+    const chatBox = document.getElementById("chatBox");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearChatBtn = document.getElementById("clearChatBtn");
 
-## 2. CHASSIS & FRAME
-- Frame Architecture: Custom TIG-welded tubular spaceframe with integrated front crush zone and side-impact nerf bars.
-- Material: AISI 1018 Cold-Rolled DOM Steel Tubing (1.25 in OD x 0.095 in wall for main rails; 1.00 in OD x 0.065 in wall for secondary triangulation).
-- Dimensions:
-  - Wheelbase: 43.5 inches (1,105 mm)
-  - Front Track Width: 36.0 inches (914 mm)
-  - Rear Track Width: 38.5 inches (978 mm)
-  - Ground Clearance: 2.25 inches (57 mm)
-- Mass & Weight Distribution:
-  - Bare Chassis Mass: 28.4 kg (62.6 lbs)
-  - Total Curb Weight (without driver): 142.0 kg (313 lbs)
-  - Static Weight Distribution (with 75 kg driver): 42% Front / 58% Rear
-- Structural FEA Results (SolidWorks Simulation):
-  - Torsional Rigidity: 1,480 Nm/deg
-  - Front Impact Load Case (4G deceleration): Minimum Factor of Safety (FoS) = 2.65 at lower A-arm mounts.
-  - Lateral Cornering Load Case (1.6G peak): Minimum FoS = 3.10.
-
-## 3. POWERTRAIN & DRIVETRAIN
-- Motor: Golden Motor HPM-5000B Brushless DC (BLDC) Air-Cooled Motor
-  - Nominal Voltage: 48V DC
-  - Continuous Power: 5.0 kW (6.7 hp) | Peak Power (10 sec): 10.2 kW (13.7 hp)
-  - Rated Speed: 3,600 RPM (Max 4,500 RPM)
-  - Peak Efficiency: 91.2%
-- Motor Controller: Kelly KLS4830S Sinusoidal FOC Controller (300A peak phase current, regenerative braking enabled, programmable throttle curve).
-- Drivetrain & Gear Ratio:
-  - Single-stage #420 heavy-duty roller chain drive to a 30 mm solid chromoly live rear axle.
-  - Drive Sprocket (Motor): 13 teeth | Driven Sprocket (Rear Axle): 55 teeth
-  - Final Drive Ratio: 4.23:1
-- Tires & Wheels:
-  - Front: 10 x 4.50-5 Hoosier R60B slicks on spun aluminum rims (inflated to 16 psi)
-  - Rear: 11 x 7.10-5 Hoosier R60B slicks on spun aluminum rims (inflated to 14 psi)
-  - Effective Rear Rolling Radius: 5.35 inches (0.136 m)
-- Calculated vs. Measured Top Speed:
-  - Theoretical Top Speed at 4,200 RPM: 45.1 mph
-  - GPS-Verified Track Top Speed: 44.2 mph
-
-## 4. BATTERY & ELECTRICAL SYSTEM
-- Battery Pack Configuration: 14S10P custom spot-welded Lithium-Ion pack using Samsung 21700-40T cells (4,000 mAh, 35A continuous discharge rating per cell).
-- Pack Electrical Specs:
-  - Nominal Voltage: 50.4V (58.8V full charge, 42.0V cutoff)
-  - Total Capacity: 40 Ah / 2.016 kWh
-  - Max Continuous Discharge Current: 180A (pack-limited by busbar & BMS)
-  - Battery Pack Mass: 11.8 kg (26.0 lbs)
-- Battery Management System (BMS): Daly 14S 200A Smart BMS with Bluetooth telemetry, cell-level voltage balancing, over-current, short-circuit, and 4x NTC temperature sensors.
-- Low-Voltage (12V) Auxiliaries: Isolated 48V-to-12V 10A DC-DC converter powering dashboard telemetry OLED, brake lights, cooling fan, and safety relay coil.
-- High-Voltage Enclosure: CNC-bent 5052 aluminum IP54-rated battery box lined with Nomex thermal insulation, mounted centrally behind the seat to lower center of gravity (CG height = 9.4 inches).
-
-## 5. STEERING & SUSPENSION
-- Suspension Strategy: Unsprung rigid rear axle + front double-wishbone independent pushrod suspension with adjustable coil-over dampers (2.0 in travel) to maximize front-end mechanical grip on bumpy asphalt.
-- Steering Geometry:
-  - Rack-and-pinion steering with 1.2 turns lock-to-lock.
-  - True Ackermann Steering Geometry: 100% Ackermann correction at 22 degrees inner wheel angle (eliminates inside front tire scrub in tight hairpin turns).
-  - Kingpin Inclination (KPI): 8.5 degrees | Caster Angle: 6.0 degrees | Static Camber: -1.5 degrees | Toe: 1/8 inch toe-out.
-  - Minimum Turning Radius: 8.2 feet (2.5 m).
-
-## 6. BRAKING SYSTEM
-- Architecture: Dual-circuit hydraulic disc braking system with an adjustable balance bar (62% front / 38% rear brake bias).
-- Front Brakes: Dual 160 mm drilled stainless steel rotors with 2-piston hydraulic calipers.
-- Rear Brake: Single 220 mm ventilated floating rotor mounted on the rear live axle with a 4-piston hydraulic caliper.
-- Hydraulic Master Cylinders: Dual 0.625-inch bore master cylinders actuated by a 5.5:1 pedal ratio.
-- Braking Engineering Calculations & Test Results:
-  - Peak Pedal Force Applied: 65 lbf -> Line Pressure: 1,165 psi.
-  - Calculated Deceleration: 1.08G (without regen) / 1.18G (with mild regenerative braking).
-  - Measured 30–0 mph Stopping Distance: 28.5 feet (beat the 32 ft target by 11%).
-
-## 7. SAFETY SYSTEMS & TRACK TESTING RESULTS
-- Safety Hardware:
-  - Dual Mushroom E-Stop Kill Switches (one on steering column shroud, one exterior rear roll-hoop) wired in series with a Kilovac EV200AAANA 500A main HV contactor.
-  - Brake Over-Travel Switch (BOTS) mechanically cuts motor throttle signal if brake pedal exceeds normal travel.
-  - 4-point SFI-rated racing harness, padded headrest roll bar, full chain guard, and 2.5 lb ABC fire extinguisher mount.
-- Track Testing Summary (3 Test Days, 48 Total Laps):
-  - 0–30 mph Acceleration: 3.42 seconds (Target: < 3.8 s).
-  - Peak Lateral Acceleration: 1.38G in 50 ft skidpad test.
-  - Endurance Run: Completed 28 minutes continuous autocross laps; peak motor case temp reached 64°C and peak battery cell temp reached 41°C (well below 60°C cell limit).
-  - Key Engineering Trade-offs Made:
-    1. Chose a 4.23:1 gear ratio instead of 3.5:1—sacrificed ~6 mph theoretical top speed to gain 18% stronger corner-exit torque and lower peak phase current.
-    2. Selected AISI 1018 DOM steel over 4130 chromoly—added ~3.5 kg to frame mass but saved $340 in material/post-weld heat treatment costs and simplified TIG fabrication.
-    3. Used front-only coil-over suspension with a rigid rear axle—kept rear drivetrain alignment simple and inexpensive while curing front understeer on uneven pavement.
-
-## 8. BILL OF MATERIALS (BOM) & BUDGET SUMMARY
-- Total Approved Capstone Budget: $2,800.00
-- Actual Total Expenditure: $2,642.50 ($157.50 under budget)
-- Cost Breakdown by Subsystem:
-  - Powertrain (HPM-5000B Motor, Kelly Controller, Sprockets, #420 Chain, Axle): $785.00
-  - Battery Pack (140x Samsung 40T Cells, 200A Smart BMS, Nickel Strips, Enclosure): $710.00
-  - Chassis & Bodywork (1018 DOM Steel Tubing, Belly Pan, Seat, Paint/Powdercoat): $415.00
-  - Braking System (Dual Master Cylinders, 3 Rotors, Calipers, Braided Lines): $265.00
-  - Steering, Front Suspension & Tires (Hoosier Slicks, Rims, Coil-overs, Rack, Rod Ends): $322.50
-  - Safety & Telemetry (EV200 Contactor, E-Stops, 4-Pt Harness, 12V DC-DC, Wiring): $145.00
-`.trim();
-
-    // ============================================================================
-    // APPLICATION STATE & DOM REFERENCES
-    // ============================================================================
-    const STORAGE_KEY_API = 'eng4_gokart_gemini_api_key';
-    const STORAGE_KEY_SAVE_PREF = 'eng4_gokart_save_key_pref';
-    const STORAGE_KEY_MODEL = 'eng4_gokart_gemini_model';
-
-    let activeKnowledgeBase = GOKART_KNOWLEDGE_BASE;
-    // Multi-turn conversation history following Gemini API `contents` format:
-    // [{ role: 'user' | 'model', parts: [{ text: '...' }] }]
-    let conversationHistory = [];
+    let chatHistory = [];
     let isGenerating = false;
 
-    const apiKeyInput = document.getElementById('apiKeyInput');
-    const toggleKeyVisibilityBtn = document.getElementById('toggleKeyVisibilityBtn');
-    const eyeOpenIcon = document.getElementById('eyeOpenIcon');
-    const eyeClosedIcon = document.getElementById('eyeClosedIcon');
-    const modelSelect = document.getElementById('modelSelect');
-    const saveKeyCheckbox = document.getElementById('saveKeyCheckbox');
-    const clearKeyBtn = document.getElementById('clearKeyBtn');
-    const keyStatusDot = document.getElementById('keyStatusDot');
-    const keyStatusText = document.getElementById('keyStatusText');
-
-    const chatContainer = document.getElementById('chatContainer');
-    const chatForm = document.getElementById('chatForm');
-    const userInput = document.getElementById('userInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const resetChatBtn = document.getElementById('resetChatBtn');
-    const starterChips = document.querySelectorAll('.starter-chip');
-
-    const specsModal = document.getElementById('specsModal');
-    const openSpecsBtnDesktop = document.getElementById('openSpecsBtnDesktop');
-    const openSpecsBtnMobile = document.getElementById('openSpecsBtnMobile');
-    const closeSpecsBtn = document.getElementById('closeSpecsBtn');
-    const cancelSpecsBtn = document.getElementById('cancelSpecsBtn');
-    const saveSpecsBtn = document.getElementById('saveSpecsBtn');
-    const resetSpecsBtn = document.getElementById('resetSpecsBtn');
-    const specsEditorTextarea = document.getElementById('specsEditorTextarea');
-    const specsToast = document.getElementById('specsToast');
-
-    // ============================================================================
-    // INITIALIZATION & API KEY STORAGE MANAGEMENT
-    // ============================================================================
-    function initApp() {
-      try {
-        const savedPref = localStorage.getItem(STORAGE_KEY_SAVE_PREF) === 'true';
-        const savedKey = localStorage.getItem(STORAGE_KEY_API) || '';
-        const savedModel = localStorage.getItem(STORAGE_KEY_MODEL);
-
-        saveKeyCheckbox.checked = savedPref;
-        if (savedPref && savedKey) {
-          apiKeyInput.value = savedKey;
-        }
-        if (savedModel && [...modelSelect.options].some(opt => opt.value === savedModel)) {
-          modelSelect.value = savedModel;
-        }
-      } catch (err) {
-        console.warn('localStorage unavailable:', err);
-      }
-
-      updateKeyStatusIndicator();
-      specsEditorTextarea.value = activeKnowledgeBase;
+    // Load saved API key if user previously opted in
+    const savedKey = localStorage.getItem(STORAGE_KEY);
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+      rememberKeyChk.checked = true;
     }
 
-    function updateKeyStatusIndicator() {
-      const hasKey = apiKeyInput.value.trim().length > 0;
-      if (hasKey) {
-        keyStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        keyStatusText.textContent = saveKeyCheckbox.checked
-          ? 'API key loaded and saved in browser localStorage.'
-          : 'API key loaded for this session only (not saved to disk).';
+    function syncSavedKey() {
+      if (rememberKeyChk.checked && apiKeyInput.value.trim()) {
+        localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
       } else {
-        keyStatusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        keyStatusText.textContent = 'API key required to chat. Your key stays strictly in your browser and talks directly to Google\'s API.';
+        localStorage.removeItem(STORAGE_KEY);
       }
     }
 
-    function syncKeyStorage() {
-      const key = apiKeyInput.value.trim();
-      const shouldSave = saveKeyCheckbox.checked;
+    apiKeyInput.addEventListener("input", syncSavedKey);
+    rememberKeyChk.addEventListener("change", syncSavedKey);
+
+    toggleKeyBtn.addEventListener("click", () => {
+      const hidden = apiKeyInput.type === "password";
+      apiKeyInput.type = hidden ? "text" : "password";
+      toggleKeyBtn.textContent = hidden ? "Hide" : "Show";
+    });
+
+    togglePromptBtn.addEventListener("click", () => {
+      promptDrawer.classList.toggle("open");
+    });
+
+    promptEditor.addEventListener("input", () => {
+      promptCharCount.textContent = `${promptEditor.value.length.toLocaleString()} chars`;
+    });
+
+    async function loadExternalPrompt() {
+      promptStatus.textContent = "Loading prompt.txt…";
+      promptStatus.className = "status-pill";
       try {
-        localStorage.setItem(STORAGE_KEY_SAVE_PREF, String(shouldSave));
-        if (shouldSave && key) {
-          localStorage.setItem(STORAGE_KEY_API, key);
-        } else {
-          localStorage.removeItem(STORAGE_KEY_API);
+        // Cache-busting query ensures updates pushed to GitHub Pages load immediately
+        const res = await fetch(`${PROMPT_FILE_PATH}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        promptEditor.value = text;
+        promptCharCount.textContent = `${text.length.toLocaleString()} chars`;
+        promptStatus.textContent = "prompt.txt loaded";
+        promptStatus.className = "status-pill ok";
+      } catch (err) {
+        promptStatus.textContent = "Failed to load prompt.txt";
+        promptStatus.className = "status-pill err";
+        if (!promptEditor.value.trim()) {
+          promptEditor.value =
+            "You are the AI assistant for our Engineering IV GoKart project. " +
+            "(Note: prompt.txt could not be fetched—if testing locally via file://, serve over HTTP or GitHub Pages.)";
         }
-      } catch (err) {
-        console.warn('Could not access localStorage:', err);
-      }
-      updateKeyStatusIndicator();
-    }
-
-    apiKeyInput.addEventListener('input', syncKeyStorage);
-    saveKeyCheckbox.addEventListener('change', syncKeyStorage);
-
-    modelSelect.addEventListener('change', () => {
-      try {
-        localStorage.setItem(STORAGE_KEY_MODEL, modelSelect.value);
-      } catch (err) {
-        // Ignore storage errors
-      }
-    });
-
-    toggleKeyVisibilityBtn.addEventListener('click', () => {
-      const isPassword = apiKeyInput.type === 'password';
-      apiKeyInput.type = isPassword ? 'text' : 'password';
-      eyeOpenIcon.classList.toggle('hidden', isPassword);
-      eyeClosedIcon.classList.toggle('hidden', !isPassword);
-    });
-
-    clearKeyBtn.addEventListener('click', () => {
-      apiKeyInput.value = '';
-      saveKeyCheckbox.checked = false;
-      try {
-        localStorage.removeItem(STORAGE_KEY_API);
-        localStorage.removeItem(STORAGE_KEY_SAVE_PREF);
-      } catch (err) {
-        // Ignore storage errors
-      }
-      updateKeyStatusIndicator();
-    });
-
-    // ============================================================================
-    // PROJECT SPECS MODAL / DRAWER HANDLERS
-    // ============================================================================
-    function openSpecsModal() {
-      specsEditorTextarea.value = activeKnowledgeBase;
-      specsToast.classList.add('hidden');
-      specsModal.classList.remove('hidden');
-    }
-
-    function closeSpecsModal() {
-      specsModal.classList.add('hidden');
-    }
-
-    openSpecsBtnDesktop.addEventListener('click', openSpecsModal);
-    openSpecsBtnMobile.addEventListener('click', openSpecsModal);
-    closeSpecsBtn.addEventListener('click', closeSpecsModal);
-    cancelSpecsBtn.addEventListener('click', closeSpecsModal);
-
-    specsModal.addEventListener('click', (e) => {
-      if (e.target === specsModal) closeSpecsModal();
-    });
-
-    saveSpecsBtn.addEventListener('click', () => {
-      const updated = specsEditorTextarea.value.trim();
-      if (updated) {
-        activeKnowledgeBase = updated;
-        specsToast.classList.remove('hidden');
-      }
-    });
-
-    resetSpecsBtn.addEventListener('click', () => {
-      activeKnowledgeBase = GOKART_KNOWLEDGE_BASE;
-      specsEditorTextarea.value = GOKART_KNOWLEDGE_BASE;
-      specsToast.classList.remove('hidden');
-    });
-
-    // ============================================================================
-    // SAFE MARKDOWN RENDERER (XSS-SAFE HTML ESCAPING + STRUCTURED FORMATTING)
-    // ============================================================================
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function formatInlineMarkdown(escapedText) {
-      // Inline code: `code`
-      let out = escapedText.replace(/`([^`]+)`/g, '<code class="bg-carbon-950 text-amber-300 font-mono text-xs px-1.5 py-0.5 rounded border border-slate-700/80">$1</code>');
-      // Bold: **text**
-      out = out.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
-      // Italic: *text*
-      out = out.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em class="italic text-slate-200">$2</em>');
-      return out;
-    }
-
-    function renderSafeMarkdown(rawText) {
-      // 1. Extract fenced code blocks first so they aren't parsed as lists/headings
-      const codeBlocks = [];
-      const textWithPlaceholders = rawText.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-        const idx = codeBlocks.length;
-        const safeLang = escapeHtml(lang || 'text');
-        const safeCode = escapeHtml(code.replace(/\n$/, ''));
-        codeBlocks.push(
-          `<div class="my-2.5 rounded-xl overflow-hidden border border-slate-700 bg-carbon-950">` +
-            `<div class="px-3 py-1 bg-carbon-900 border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">${safeLang}</div>` +
-            `<pre class="p-3 overflow-x-auto text-xs font-mono text-slate-200 leading-relaxed"><code>${safeCode}</code></pre>` +
-          `</div>`
+        appendSystemNote(
+          "Could not fetch ./prompt.txt. On GitHub Pages this works automatically; if testing locally, run a local web server (e.g., VS Code Live Server or python -m http.server)."
         );
-        return `\n@@CODEBLOCK_${idx}@@\n`;
+      }
+    }
+
+    reloadPromptBtn.addEventListener("click", loadExternalPrompt);
+
+    // Safe Markdown-to-HTML renderer (escapes raw HTML first)
+    function renderSafeMarkdown(rawText) {
+      const escaped = rawText
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      const codeBlocks = [];
+      let text = escaped.replace(/```([\s\S]*?)```/g, (_, code) => {
+        const idx = codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`) - 1;
+        return `@@CODEBLOCK_${idx}@@`;
       });
 
-      const lines = textWithPlaceholders.split('\n');
-      const htmlParts = [];
-      let inUl = false;
-      let inOl = false;
+      text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
+      text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
-      function closeLists() {
-        if (inUl) {
-          htmlParts.push('</ul>');
-          inUl = false;
-        }
-        if (inOl) {
-          htmlParts.push('</ol>');
-          inOl = false;
+      const lines = text.split("\n");
+      let html = "";
+      let inList = false;
+
+      for (const line of lines) {
+        const bulletMatch = line.match(/^\s*[-*•]\s+(.*)$/);
+        if (bulletMatch) {
+          if (!inList) {
+            html += "<ul>";
+            inList = true;
+          }
+          html += `<li>${bulletMatch[1]}</li>`;
+        } else {
+          if (inList) {
+            html += "</ul>";
+            inList = false;
+          }
+          if (line.trim() === "") {
+            continue;
+          }
+          html += `<p>${line}</p>`;
         }
       }
 
-      for (let rawLine of lines) {
-        const trimmed = rawLine.trim();
+      if (inList) html += "</ul>";
+      return html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => codeBlocks[Number(i)]);
+    }
 
-        // Restore code block placeholder
-        const codeMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
-        if (codeMatch) {
-          closeLists();
-          htmlParts.push(codeBlocks[Number(codeMatch[1])]);
-          continue;
-        }
-
-        if (!trimmed) {
-          closeLists();
-          continue;
-        }
-
-        // Headings (###, ##, #)
-        const headingMatch = trimmed.match(/^(#{1,3})\s+(.*)$/);
-        if (headingMatch) {
-          closeLists();
-          const level = headingMatch[1].length;
-          const content = formatInlineMarkdown(escapeHtml(headingMatch[2]));
-          if (level === 1) {
-            htmlParts.push(`<h3 class="text-base font-bold text-amber-400 mt-3 mb-1">${content}</h3>`);
-          } else if (level === 2) {
-            htmlParts.push(`<h4 class="text-sm font-bold text-white mt-2.5 mb-1">${content}</h4>`);
-          } else {
-            htmlParts.push(`<h5 class="text-xs font-bold uppercase tracking-wider text-amber-300 mt-2 mb-1">${content}</h5>`);
-          }
-          continue;
-        }
-
-        // Unordered list (- or *)
-        const ulMatch = trimmed.match(/^[-*]\s+(.*)$/);
-        if (ulMatch) {
-          if (inOl) {
-            htmlParts.push('</ol>');
-            inOl = false;
-          }
-          if (!inUl) {
-            htmlParts.push('<ul class="list-disc pl-5 space-y-1 my-1.5 text-slate-200">');
-            inUl = true;
-          }
-          htmlParts.push(`<li>${formatInlineMarkdown(escapeHtml(ulMatch[1]))}</li>`);
-          continue;
-        }
-
-        // Ordered list (1. 2. etc.)
-        const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
-        if (olMatch) {
-          if (inUl) {
-            htmlParts.push('</ul>');
-            inUl = false;
-          }
-          if (!inOl) {
-            htmlParts.push('<ol class="list-decimal pl-5 space-y-1 my-1.5 text-slate-200">');
-            inOl = true;
-          }
-          htmlParts.push(`<li>${formatInlineMarkdown(escapeHtml(olMatch[1]))}</li>`);
-          continue;
-        }
-
-        // Standard paragraph
-        closeLists();
-        htmlParts.push(`<p class="my-1.5 text-slate-200">${formatInlineMarkdown(escapeHtml(trimmed))}</p>`);
+    function appendMessage(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      if (role === "bot") {
+        div.innerHTML = renderSafeMarkdown(text);
+      } else {
+        div.textContent = text;
       }
-
-      closeLists();
-      return htmlParts.join('');
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
     }
 
-    // ============================================================================
-    // CHAT UI RENDERING HELPERS
-    // ============================================================================
-    function scrollToBottom() {
-      chatContainer.scrollTop = chatContainer.scrollHeight;
+    function appendSystemNote(text) {
+      const div = document.createElement("div");
+      div.className = "msg system-note";
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    function appendUserMessage(text) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'flex items-start justify-end gap-3';
-      wrapper.innerHTML = `
-        <div class="bg-amber-500/15 border border-amber-500/35 rounded-2xl rounded-tr-sm px-4 py-3 text-sm text-slate-100 max-w-2xl leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</div>
-        <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold text-slate-300">
-          YOU
-        </div>
-      `;
-      chatContainer.appendChild(wrapper);
-      scrollToBottom();
-    }
-
-    function appendLoadingIndicator() {
-      const id = 'loading-' + Date.now();
-      const wrapper = document.createElement('div');
-      wrapper.id = id;
-      wrapper.className = 'flex items-start gap-3';
-      wrapper.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 mt-0.5">
-          <svg class="w-4 h-4 text-amber-400 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-          </svg>
-        </div>
-        <div class="bg-carbon-800 border border-slate-700/80 rounded-2xl rounded-tl-sm px-4 py-3 text-xs font-mono text-slate-400 flex items-center gap-2">
-          <span>Analyzing GoKart specs with ${escapeHtml(modelSelect.value)}...</span>
-        </div>
-      `;
-      chatContainer.appendChild(wrapper);
-      scrollToBottom();
-      return id;
-    }
-
-    function appendModelMessage(markdownText) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'flex items-start gap-3';
-      wrapper.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 mt-0.5">
-          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-        </div>
-        <div class="bg-carbon-800 border border-slate-700/80 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-200 max-w-3xl leading-relaxed overflow-x-auto">
-          ${renderSafeMarkdown(markdownText)}
-        </div>
-      `;
-      chatContainer.appendChild(wrapper);
-      scrollToBottom();
-    }
-
-    function appendErrorMessage(title, detail) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'flex items-start gap-3';
-      wrapper.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0 mt-0.5">
-          <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-          </svg>
-        </div>
-        <div class="bg-red-950/50 border border-red-500/40 rounded-2xl rounded-tl-sm px-4 py-3 text-xs sm:text-sm text-red-200 max-w-3xl leading-relaxed">
-          <div class="font-semibold text-red-300 mb-1">${escapeHtml(title)}</div>
-          <div class="text-red-200/90">${escapeHtml(detail)}</div>
-        </div>
-      `;
-      chatContainer.appendChild(wrapper);
-      scrollToBottom();
-    }
-
-    // ============================================================================
-    // GEMINI REST API CALL WITH EXPONENTIAL BACKOFF
-    // ============================================================================
-    async function callGeminiAPI(apiKey, model, contents, systemText) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-      const systemInstructionPrompt = [
-        'You are the dedicated Engineering IV Capstone GoKart Technical Assistant for our student engineering team.',
-        'Answer visitor, professor, and teammate questions accurately, clearly, and concisely using the official GoKart project documentation provided below.',
-        'If a user asks about a specification or test metric that is NOT covered in the documentation below, explicitly state that it is not specified in the current build documentation rather than inventing numbers.',
-        'Use clean Markdown formatting (bullet points, bold labels, and inline code for numbers/units) when helpful.',
-        '',
-        '=== OFFICIAL GOKART PROJECT DOCUMENTATION ===',
-        systemText
-      ].join('\n');
-
-      const payload = {
-        system_instruction: {
-          parts: [{ text: systemInstructionPrompt }]
-        },
-        contents: contents,
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 1024
-        }
-      };
-
-      const maxRetries = 3;
-      let delayMs = 1000;
-
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const candidate = data?.candidates?.[0];
-          const responseText = candidate?.content?.parts
-            ?.map(part => part.text || '')
-            .join('');
-
-          if (!responseText) {
-            const finishReason = candidate?.finishReason || 'UNKNOWN';
-            throw new Error(`Gemini returned an empty response (finishReason: ${finishReason}).`);
-          }
-          return responseText;
-        }
-
-        // Parse API error payload
-        let errMessage = `HTTP ${response.status} ${response.statusText}`;
-        try {
-          const errJson = await response.json();
-          if (errJson?.error?.message) {
-            errMessage = errJson.error.message;
-          }
-        } catch (_) {
-          // Keep HTTP status fallback
-        }
-
-        // Retry only on transient rate-limit (429) or server errors (500, 503)
-        const isRetryable = [429, 500, 503].includes(response.status);
-        if (isRetryable && attempt < maxRetries) {
-          await new Promise(resolve => setTimeout(resolve, delayMs));
-          delayMs *= 2;
-          continue;
-        }
-
-        // Attach status code for friendly UI error handling
-        const apiError = new Error(errMessage);
-        apiError.status = response.status;
-        throw apiError;
-      }
-    }
-
-    // ============================================================================
-    // SEND MESSAGE WORKFLOW
-    // ============================================================================
-    async function handleSendMessage(rawMessage) {
-      const message = rawMessage.trim();
-      if (!message || isGenerating) return;
+    async function sendMessage(messageText) {
+      if (isGenerating) return;
 
       const apiKey = apiKeyInput.value.trim();
       if (!apiKey) {
-        appendErrorMessage(
-          'Missing Gemini API Key',
-          'Please paste your free Google Gemini API key into the top bar first. You can create one in seconds at Google AI Studio.'
-        );
+        appendSystemNote("Please enter your Gemini API key above before sending a message.");
         apiKeyInput.focus();
         return;
       }
 
+      const systemPrompt = promptEditor.value.trim();
+      const model = modelSelect.value;
+
+      appendMessage("user", messageText);
+      const pendingTurn = { role: "user", parts: [{ text: messageText }] };
+      const requestContents = [...chatHistory, pendingTurn];
+
       isGenerating = true;
       sendBtn.disabled = true;
-      userInput.value = '';
-      autoResizeTextarea();
-
-      appendUserMessage(message);
-      conversationHistory.push({
-        role: 'user',
-        parts: [{ text: message }]
-      });
-
-      const loadingId = appendLoadingIndicator();
+      const typingDiv = appendMessage("bot", "Thinking…");
+      typingDiv.classList.add("typing");
 
       try {
-        const reply = await callGeminiAPI(
-          apiKey,
-          modelSelect.value,
-          conversationHistory,
-          activeKnowledgeBase
-        );
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent( model )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-        document.getElementById(loadingId)?.remove();
+        const payload = {
+          contents: requestContents,
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 1024
+          }
+        };
 
-        conversationHistory.push({
-          role: 'model',
-          parts: [{ text: reply }]
-        });
-        appendModelMessage(reply);
-      } catch (err) {
-        document.getElementById(loadingId)?.remove();
-        // Roll back the failed user turn so history remains valid alternating turns
-        conversationHistory.pop();
-
-        if (err.status === 400 || err.status === 403) {
-          appendErrorMessage(
-            'Invalid or Unauthorized API Key',
-            `Google Gemini rejected the API key (${err.message}). Double-check that you copied the full key from Google AI Studio without extra spaces.`
-          );
-        } else if (err.status === 429) {
-          appendErrorMessage(
-            'Free-Tier Rate Limit Reached (429)',
-            'You have hit the Gemini API free-tier requests-per-minute quota. Wait ~30 seconds and try again, or switch to gemini-2.5-flash-lite.'
-          );
-        } else {
-          appendErrorMessage(
-            'Request Failed',
-            err.message || 'An unexpected network error occurred while contacting the Gemini API.'
-          );
+        if (systemPrompt) {
+          payload.systemInstruction = {
+            parts: [{ text: systemPrompt }]
+          };
         }
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          const apiErr = data?.error?.message || `API Error (${response.status})`;
+          throw new Error(apiErr);
+        }
+
+        const replyText = data?.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text || "")
+          .join("")
+          .trim() || "No response returned by the model.";
+
+        typingDiv.classList.remove("typing");
+        typingDiv.innerHTML = renderSafeMarkdown(replyText);
+        chatHistory.push(pendingTurn);
+        chatHistory.push({ role: "model", parts: [{ text: replyText }] });
+      } catch (err) {
+        typingDiv.remove();
+        appendSystemNote(`Error: ${err.message}`);
       } finally {
         isGenerating = false;
         sendBtn.disabled = false;
-        userInput.focus();
+        chatBox.scrollTop = chatBox.scrollHeight;
       }
     }
 
-    // ============================================================================
-    // EVENT LISTENERS (FORM, ENTER KEY, STARTER CHIPS, RESET)
-    // ============================================================================
-    function autoResizeTextarea() {
-      userInput.style.height = 'auto';
-      userInput.style.height = Math.min(userInput.scrollHeight, 144) + 'px';
-    }
-
-    userInput.addEventListener('input', autoResizeTextarea);
-
-    userInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        handleSendMessage(userInput.value);
-      }
-    });
-
-    chatForm.addEventListener('submit', (e) => {
+    chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      handleSendMessage(userInput.value);
+      const text = userInput.value.trim();
+      if (!text) return;
+      userInput.value = "";
+      sendMessage(text);
     });
 
-    starterChips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        const prompt = chip.getAttribute('data-prompt');
-        if (prompt) handleSendMessage(prompt);
-      });
-    });
-
-    resetChatBtn.addEventListener('click', () => {
-      conversationHistory = [];
-      // Remove all messages except the initial welcome card
-      while (chatContainer.children.length > 1) {
-        chatContainer.removeChild(chatContainer.lastChild);
+    document.getElementById("starterChips").addEventListener("click", (e) => {
+      if (e.target.classList.contains("chip")) {
+        sendMessage(e.target.textContent);
       }
     });
 
-    // Boot application
-    initApp();
+    clearChatBtn.addEventListener("click", () => {
+      chatHistory = [];
+      chatBox.innerHTML = "";
+      appendMessage("bot", "Chat cleared. Ask another question about the Engineering IV GoKart!");
+    });
+
+    loadExternalPrompt();
   </script>
 </body>
 </html>
