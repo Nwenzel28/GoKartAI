@@ -1,0 +1,17 @@
+# macOS & Windows system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor & IDE folders
+.vscode/
+.idea/
+*.swp
+
+# Environment / local secret files (protects against accidental key commits)
+.env
+.env.*
+
+# Logs & temporary office/CAD lock files
+*.log
+~$*

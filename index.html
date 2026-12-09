@@ -210,6 +210,14 @@
 
   <script>
     const PROMPT_FILE_PATH = "./prompt.txt";
+    const SPEC_FILES = [
+      "./specs/overview.md",
+      "./specs/chassis.md",
+      "./specs/powertrain.md",
+      "./specs/suspension-brakes.md",
+      "./specs/electronics-safety.md",
+      "./specs/bom-testing.md"
+    ];
     const STORAGE_KEY = "eng4_gokart_gemini_key";
 
     const COPY_ICON_SVG = `
@@ -424,18 +432,29 @@
       });
     });
 
-    // Load external prompt.txt
+    // Load external prompt.txt and modular spec files
     async function loadExternalPrompt() {
-      promptFileStatus.textContent = "Loading ./prompt.txt…";
+      promptFileStatus.textContent = "Loading prompt.txt and specs…";
       promptFileStatus.style.color = "var(--text-muted)";
       try {
-        const res = await fetch(`${PROMPT_FILE_PATH}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`); const text = await res.text(); promptEditor.value = text; promptCharCount.textContent = `${text.length.toLocaleString()} chars`;
-        promptFileStatus.textContent = "Loaded from ./prompt.txt (edits below apply to this session)";
+        const cacheBust = `t=${Date.now()}`;
+        const allPaths = [PROMPT_FILE_PATH, ...SPEC_FILES];
+        const responses = await Promise.all(
+          allPaths.map(async (path) => {
+            const res = await fetch(`${path}?${cacheBust}`);
+            if (!res.ok) throw new Error(`${path} (HTTP ${res.status})`);
+            return res.text();
+          })
+        );
+
+        const combinedText = responses.map((t) => t.trim()).join("\n\n");
+        promptEditor.value = combinedText;
+        promptCharCount.textContent = `${combinedText.length.toLocaleString()} chars`;
+        promptFileStatus.textContent = `Loaded prompt.txt + ${SPEC_FILES.length} spec files (edits below apply to this session)`;
         promptFileStatus.style.color = "var(--ok)";
       } catch (err) {
         promptFileStatus.textContent =
-          "Could not fetch ./prompt.txt (works automatically on GitHub Pages; use a local server when testing locally).";
+          `Could not fetch ${err.message} (works on GitHub Pages; use a local server when testing locally).`;
         promptFileStatus.style.color = "var(--err)";
         if (!promptEditor.value.trim()) {
           promptEditor.value = "You are the AI assistant for our Engineering IV GoKart project.";
