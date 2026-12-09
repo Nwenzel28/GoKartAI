@@ -404,12 +404,18 @@ html, body {
   margin-top: 2px;
 }
 
-.bot-content {
+.bot-turn-body {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bot-content {
   font-size: 0.96rem;
   line-height: 1.65;
   color: var(--text);
+  word-break: break-word;
 }
 
 .bot-content p {
@@ -421,10 +427,22 @@ html, body {
 }
 
 .bot-content h3 {
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  margin: 16px 0 8px;
+  margin: 18px 0 8px;
   color: #fff;
+}
+
+.bot-content h4 {
+  font-size: 0.96rem;
+  font-weight: 600;
+  margin: 14px 0 6px;
+  color: #fff;
+}
+
+.bot-content h3:first-child,
+.bot-content h4:first-child {
+  margin-top: 0;
 }
 
 .bot-content ul, .bot-content ol {
@@ -433,6 +451,30 @@ html, body {
 
 .bot-content li {
   margin-bottom: 6px;
+}
+
+.bot-content a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.bot-content a:hover {
+  text-decoration: underline;
+}
+
+.bot-content blockquote {
+  border-left: 3px solid var(--accent);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 6px 12px;
+  margin: 12px 0;
+  border-radius: 0 8px 8px 0;
+  color: var(--text-muted);
+}
+
+.bot-content hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 14px 0;
 }
 
 .bot-content code {
@@ -457,6 +499,80 @@ html, body {
   background: none;
   border: none;
   padding: 0;
+}
+
+/* Markdown Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(23, 26, 33, 0.5);
+}
+
+.bot-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.bot-content th {
+  background: var(--surface);
+  color: #fff;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.bot-content td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.bot-content tr:last-child td {
+  border-bottom: none;
+}
+
+/* Response Action Bar (Copy Button) */
+.bot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.bot-actions.hidden {
+  display: none;
+}
+
+.copy-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.copy-btn:hover {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.copy-btn.copied {
+  color: var(--ok);
 }
 
 .system-banner {

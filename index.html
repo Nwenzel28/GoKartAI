@@ -102,7 +102,7 @@
               <strong>Safety & Telemetry</strong>
               <span>Kill switches, restraints, and data logging</span>
             </button>
-            <button type="button" class="starter-card" data-prompt="Break down the project budget, BOM cost drivers, and testing status.">
+            <button type="button" class="starter-card" data-prompt="Break down the project budget, BOM cost drivers, and testing status in a table.">
               <strong>Budget & Build Status</strong>
               <span>Cost breakdown and current testing milestones</span>
             </button>
@@ -194,6 +194,17 @@
   <script>
     const PROMPT_FILE_PATH = "./prompt.txt";
     const STORAGE_KEY = "eng4_gokart_gemini_key";
+
+    const COPY_ICON_SVG = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>`;
+
+    const CHECK_ICON_SVG = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>`;
 
     // DOM Elements
     const modelSelect = document.getElementById("modelSelect");
@@ -332,10 +343,7 @@
       promptFileStatus.style.color = "var(--text-muted)";
       try {
         const res = await fetch(`${PROMPT_FILE_PATH}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        promptEditor.value = text;
-        promptCharCount.textContent = `${text.length.toLocaleString()} chars`;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`); const text = await res.text(); promptEditor.value = text; promptCharCount.textContent = `${text.length.toLocaleString()} chars`;
         promptFileStatus.textContent = "Loaded from ./prompt.txt (edits below apply to this session)";
         promptFileStatus.style.color = "var(--ok)";
       } catch (err) {
@@ -360,34 +368,39 @@
         openKeyModalBtn.click();
         return;
       }
+
       refreshModelsBtn.disabled = true;
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
         );
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        }
 
         const compatible = (data.models || [])
-          .filter(
-            (m) =>
-              Array.isArray(m.supportedGenerationMethods) &&
-              m.supportedGenerationMethods.includes("generateContent") &&
-              m.name &&
-              m.name.includes("gemini")
+          .filter((model) =>
+            Array.isArray(model.supportedGenerationMethods) &&
+            model.supportedGenerationMethods.includes("generateContent") &&
+            model.name &&
+            model.name.includes("gemini")
           )
-          .map((m) => m.name.replace(/^models\//, ""));
+          .map((model) => model.name.replace(/^models\//, ""));
 
         if (compatible.length > 0) {
           const current = modelSelect.value;
           modelSelect.innerHTML = "";
           compatible.sort().reverse();
+
           for (const id of compatible) {
-            const opt = document.createElement("option");
-            opt.value = id;
-            opt.textContent = id;
-            modelSelect.appendChild(opt);
+            const option = document.createElement("option");
+            option.value = id;
+            option.textContent = id;
+            modelSelect.appendChild(option);
           }
+
           modelSelect.value = compatible.includes(current)
             ? current
             : compatible.find((id) => id === "gemini-3.5-flash") || compatible[0];
@@ -400,7 +413,48 @@
       }
     });
 
-    // Safe Markdown Renderer
+    // Safe Markdown Renderer (Tables, Lists, Blockquotes, Code, Links, Headings)
+    function formatInlineMarkdown(text) {
+      const inlineCodes = [];
+      let out = text.replace(/`([^`]+)`/g, (_, code) => {
+        const idx = inlineCodes.push(`<code>${code}</code>`) - 1;
+        return `@@INLINECODE_${idx}@@`;
+      });
+
+      out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      });
+
+      out = out.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
+      out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+
+      return out.replace(/@@INLINECODE_(\d+)@@/g, (_, i) => inlineCodes[Number(i)]);
+    }
+
+    function isTableSeparator(line) {
+      return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+    }
+
+    function parseTableCells(line) {
+      return line
+        .trim()
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((cell) => cell.trim());
+    }
+
+    function parseTableAlignments(sepLine) {
+      return parseTableCells(sepLine).map((cell) => {
+        const starts = cell.startsWith(":");
+        const ends = cell.endsWith(":");
+        if (starts && ends) return "center";
+        if (ends) return "right";
+        return "left";
+      });
+    }
+
     function renderSafeMarkdown(rawText) {
       const escaped = rawText
         .replace(/&/g, "&amp;")
@@ -408,55 +462,163 @@
         .replace(/>/g, "&gt;");
 
       const codeBlocks = [];
-      let text = escaped.replace(/```([\s\S]*?)```/g, (_, code) => {
-        const idx = codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`) - 1;
+      // Completed fenced code blocks
+      let text = escaped.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_, code) => {
+        const idx = codeBlocks.push(`<pre><code>${code.replace(/\n$/, "")}</code></pre>`) - 1;
         return `@@CODEBLOCK_${idx}@@`;
       });
 
-      text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
-      text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-      text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      // Handle unclosed fenced code block gracefully during live streaming
+      text = text.replace(/```[^\n]*\n?([\s\S]*)$/, (_, code) => {
+        const idx = codeBlocks.push(`<pre><code>${code}</code></pre>`) - 1;
+        return `@@CODEBLOCK_${idx}@@`;
+      });
 
       const lines = text.split("\n");
       let html = "";
       let listType = null;
+      let inQuote = false;
 
-      for (const line of lines) {
-        const headingMatch = line.match(/^#{1,3}\s+(.*)$/);
+      const closeBlocks = () => {
+        if (listType) {
+          html += `</${listType}>`;
+          listType = null;
+        }
+        if (inQuote) {
+          html += "</blockquote>";
+          inQuote = false;
+        }
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        // Markdown Tables
+        if (i + 1 < lines.length && line.includes("|") && isTableSeparator(lines[i + 1])) {
+          closeBlocks();
+          const headers = parseTableCells(line);
+          const aligns = parseTableAlignments(lines[i + 1]);
+          html += '<div class="table-wrap"><table><thead><tr>';
+          headers.forEach((h, idx) => {
+            const align = aligns[idx] || "left";
+            html += `<th style="text-align:${align}">${formatInlineMarkdown(h)}</th>`;
+          });
+          html += "</tr></thead><tbody>";
+
+          i += 2;
+          while (i < lines.length && lines[i].trim() !== "" && lines[i].includes("|")) {
+            const cells = parseTableCells(lines[i]);
+            html += "<tr>";
+            headers.forEach((_, idx) => {
+              const align = aligns[idx] || "left";
+              const val = cells[idx] !== undefined ? cells[idx] : "";
+              html += `<td style="text-align:${align}">${formatInlineMarkdown(val)}</td>`;
+            });
+            html += "</tr>";
+            i++;
+          }
+          i--;
+          html += "</tbody></table></div>";
+          continue;
+        }
+
+        const headingMatch = line.match(/^(#{1,4})\s+(.*)$/);
+        const hrMatch = line.match(/^\s*(?:-{3,}|\*{3,})\s*$/);
+        const quoteMatch = line.match(/^\s*&gt;\s?(.*)$/);
         const ulMatch = line.match(/^\s*[-*•]\s+(.*)$/);
         const olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
 
         if (headingMatch) {
-          if (listType) { html += `</${listType}>`; listType = null; }
-          html += `<h3>${headingMatch[1]}</h3>`;
+          closeBlocks();
+          const tag = headingMatch[1].length <= 2 ? "h3" : "h4";
+          html += `<${tag}>${formatInlineMarkdown(headingMatch[2])}</${tag}>`;
+        } else if (hrMatch) {
+          closeBlocks();
+          html += "<hr />";
+        } else if (quoteMatch) {
+          if (listType) {
+            html += `</${listType}>`;
+            listType = null;
+          }
+          if (!inQuote) {
+            html += "<blockquote>";
+            inQuote = true;
+          }
+          if (quoteMatch[1].trim() !== "") {
+            html += `<p>${formatInlineMarkdown(quoteMatch[1])}</p>`;
+          }
         } else if (ulMatch) {
+          if (inQuote) {
+            html += "</blockquote>";
+            inQuote = false;
+          }
           if (listType !== "ul") {
             if (listType) html += `</${listType}>`;
             html += "<ul>";
             listType = "ul";
           }
-          html += `<li>${ulMatch[1]}</li>`;
+          html += `<li>${formatInlineMarkdown(ulMatch[1])}</li>`;
         } else if (olMatch) {
+          if (inQuote) {
+            html += "</blockquote>";
+            inQuote = false;
+          }
           if (listType !== "ol") {
             if (listType) html += `</${listType}>`;
             html += "<ol>";
             listType = "ol";
           }
-          html += `<li>${olMatch[1]}</li>`;
+          html += `<li>${formatInlineMarkdown(olMatch[1])}</li>`;
         } else {
-          if (listType) { html += `</${listType}>`; listType = null; }
+          closeBlocks();
           if (line.trim() !== "") {
-            html += `<p>${line}</p>`;
+            html += `<p>${formatInlineMarkdown(line)}</p>`;
           }
         }
       }
-      if (listType) html += `</${listType}>`;
 
+      closeBlocks();
       return html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => codeBlocks[Number(i)]);
     }
 
-    function scrollToBottom() {
-      scrollArea.scrollTop = scrollArea.scrollHeight;
+    function scrollToBottom(force = false) {
+      const distanceFromBottom =
+        scrollArea.scrollHeight - scrollArea.scrollTop - scrollArea.clientHeight;
+      if (force || distanceFromBottom < 140) {
+        scrollArea.scrollTop = scrollArea.scrollHeight;
+      }
+    }
+
+    function copyTextToClipboard(text, btnEl) {
+      const markCopied = () => {
+        btnEl.classList.add("copied");
+        btnEl.innerHTML = `${CHECK_ICON_SVG}<span>Copied</span>`;
+        clearTimeout(btnEl._resetTimer);
+        btnEl._resetTimer = setTimeout(() => {
+          btnEl.classList.remove("copied");
+          btnEl.innerHTML = `${COPY_ICON_SVG}<span>Copy</span>`;
+        }, 2000);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+      } else {
+        fallbackCopy(text, markCopied);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        onSuccess();
+      } catch (_) {}
+      document.body.removeChild(ta);
     }
 
     function appendUserMessage(text) {
@@ -468,7 +630,7 @@
       bubble.textContent = text;
       row.appendChild(bubble);
       messagesContainer.appendChild(row);
-      scrollToBottom();
+      scrollToBottom(true);
     }
 
     function appendBotTurn() {
@@ -478,14 +640,26 @@
       row.innerHTML = `
         <div class="bot-turn">
           <div class="bot-avatar">IV</div>
-          <div class="bot-content">
-            <div class="typing-dots"><span></span><span></span><span></span></div>
+          <div class="bot-turn-body">
+            <div class="bot-content">
+              <div class="typing-dots"><span></span><span></span><span></span></div>
+            </div>
+            <div class="bot-actions hidden">
+              <button type="button" class="copy-btn" title="Copy response">
+                ${COPY_ICON_SVG}<span>Copy</span>
+              </button>
+            </div>
           </div>
         </div>
       `;
       messagesContainer.appendChild(row);
-      scrollToBottom();
-      return row.querySelector(".bot-content");
+      scrollToBottom(true);
+
+      const contentEl = row.querySelector(".bot-content");
+      const actionsEl = row.querySelector(".bot-actions");
+      const copyBtn = row.querySelector(".copy-btn");
+
+      return { row, contentEl, actionsEl, copyBtn };
     }
 
     function appendBanner(text, isError = false) {
@@ -494,7 +668,7 @@
       banner.className = `system-banner${isError ? " error" : ""}`;
       banner.textContent = text;
       messagesContainer.appendChild(banner);
-      scrollToBottom();
+      scrollToBottom(true);
     }
 
     async function sendMessage(text) {
@@ -514,19 +688,18 @@
 
       isGenerating = true;
       sendBtn.disabled = true;
-      const botContentEl = appendBotTurn();
+      const botTurn = appendBotTurn();
+      let fullReply = "";
 
       try {
         const model = modelSelect.value.replace(/^models\//, "");
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-          model
-        )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
 
         const payload = {
           contents: requestContents,
           generationConfig: {
             temperature: 0.4,
-            maxOutputTokens: 1024
+            maxOutputTokens: 2048
           }
         };
 
@@ -543,27 +716,86 @@
           body: JSON.stringify(payload)
         });
 
-        const data = await response.json();
         if (!response.ok) {
-          throw new Error(data?.error?.message || `API Error (${response.status})`);
+          let errMsg = `API Error (${response.status})`;
+          try {
+            const errData = await response.json();
+            errMsg = errData?.error?.message || errMsg;
+          } catch (_) {}
+          if (response.status === 429) {
+            errMsg = "Rate limit reached on your API key. Wait a few seconds or switch to gemini-3.5-flash-lite.";
+          }
+          throw new Error(errMsg);
         }
 
-        const replyText =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || "")
-            .join("")
-            .trim() || "No response returned by the model.";
+        if (!response.body) {
+          throw new Error("Streaming is not supported in this browser.");
+        }
 
-        botContentEl.innerHTML = renderSafeMarkdown(replyText);
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let sseBuffer = "";
+
+        const processSseLine = (line) => {
+          const clean = line.trim();
+          if (!clean.startsWith("data:")) return;
+          const jsonStr = clean.slice(5).trim();
+          if (!jsonStr || jsonStr === "[DONE]") return;
+
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const chunkText =
+              parsed?.candidates?.[0]?.content?.parts
+                ?.map((p) => p.text || "")
+                .join("") || "";
+
+            if (chunkText) {
+              fullReply += chunkText;
+              botTurn.contentEl.innerHTML = renderSafeMarkdown(fullReply);
+              scrollToBottom(false);
+            }
+          } catch (_) {
+            // Ignore partial JSON frames until complete
+          }
+        };
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split(/\r?\n/);
+          sseBuffer = lines.pop() || "";
+          for (const line of lines) {
+            processSseLine(line);
+          }
+        }
+
+        // Flush any trailing buffered SSE data
+        sseBuffer += decoder.decode();
+        if (sseBuffer.trim()) {
+          for (const line of sseBuffer.split(/\r?\n/)) {
+            processSseLine(line);
+          }
+        }
+
+        const finalText = fullReply.trim() || "No response returned by the model.";
+        botTurn.contentEl.innerHTML = renderSafeMarkdown(finalText);
+        botTurn.actionsEl.classList.remove("hidden");
+        botTurn.copyBtn.addEventListener("click", () => {
+          copyTextToClipboard(finalText, botTurn.copyBtn);
+        });
+
         chatHistory.push(pendingTurn);
-        chatHistory.push({ role: "model", parts: [{ text: replyText }] });
+        chatHistory.push({ role: "model", parts: [{ text: finalText }] });
       } catch (err) {
-        botContentEl.closest(".msg-row").remove();
+        if (!fullReply.trim()) {
+          botTurn.row.remove();
+        }
         appendBanner(`Error: ${err.message}`, true);
       } finally {
         isGenerating = false;
         sendBtn.disabled = false;
-        scrollToBottom();
+        scrollToBottom(false);
         userInput.focus();
       }
     }
