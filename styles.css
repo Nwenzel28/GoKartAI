@@ -48,13 +48,13 @@ html, body {
   backdrop-filter: blur(12px);
   flex-shrink: 0;
   gap: 12px;
-  z-index: 10;
+  z-index: 20;
 }
 
 .topbar-left, .topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .brand-title {
@@ -75,35 +75,168 @@ html, body {
   box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
 }
 
-.model-pill {
-  display: inline-flex;
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 2px 6px 2px 10px;
-  transition: border-color 0.15s;
+.header-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border-strong);
 }
 
-.model-pill:hover {
+/* Custom Modern Model Selector */
+.model-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.model-trigger {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+.model-trigger:hover {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.model-dropdown.open .model-trigger {
+  color: var(--text);
+  background: var(--surface);
   border-color: var(--border-strong);
 }
 
-.model-pill select {
-  background: transparent;
-  border: none;
+.model-trigger .chevron-icon {
   color: var(--text-muted);
-  font-size: 0.82rem;
-  font-family: var(--font);
-  font-weight: 500;
-  cursor: pointer;
-  outline: none;
-  padding-right: 4px;
+  transition: transform 0.16s ease, color 0.15s;
+  flex-shrink: 0;
 }
 
-.model-pill select option {
-  background: var(--surface);
+.model-dropdown.open .model-trigger .chevron-icon {
+  transform: rotate(180deg);
   color: var(--text);
+}
+
+.model-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 225px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.model-dropdown.open .model-menu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.model-list {
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.model-option {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: background 0.12s, color 0.12s;
+}
+
+.model-option:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.model-option.selected {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.model-option .check-icon {
+  color: var(--accent);
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.model-option.selected .check-icon {
+  opacity: 1;
+}
+
+.model-menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 5px 4px;
+}
+
+.model-refresh-item {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.12s, color 0.12s;
+}
+
+.model-refresh-item:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.model-refresh-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.model-refresh-item.spinning svg {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .icon-btn {

@@ -16,18 +16,35 @@
           <span>Eng IV GoKart</span>
         </div>
 
-        <div class="model-pill" title="Select Gemini Model">
-          <select id="modelSelect">
-            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite</option>
-            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
-            <option value="gemini-3.5-pro">gemini-3.5-pro</option>
-          </select>
-          <button type="button" class="icon-btn" id="refreshModelsBtn" title="Refresh available models">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-              <path d="M21 3v5h-5"/>
+        <span class="header-divider"></span>
+
+        <!-- Custom Model Dropdown -->
+        <div class="model-dropdown" id="modelDropdown">
+          <button
+            type="button"
+            class="model-trigger"
+            id="modelTrigger"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            title="Switch Gemini Model"
+          >
+            <span id="selectedModelLabel">gemini-3.5-flash</span>
+            <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="6 9 12 15 18 9"/>
             </svg>
           </button>
+
+          <div class="model-menu" id="modelMenu" role="listbox">
+            <div class="model-list" id="modelList"></div>
+            <div class="model-menu-divider"></div>
+            <button type="button" class="model-refresh-item" id="refreshModelsBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                <path d="M21 3v5h-5"/>
+              </svg>
+              <span>Refresh models</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -207,8 +224,12 @@
       </svg>`;
 
     // DOM Elements
-    const modelSelect = document.getElementById("modelSelect");
+    const modelDropdown = document.getElementById("modelDropdown");
+    const modelTrigger = document.getElementById("modelTrigger");
+    const selectedModelLabel = document.getElementById("selectedModelLabel");
+    const modelList = document.getElementById("modelList");
     const refreshModelsBtn = document.getElementById("refreshModelsBtn");
+
     const openKeyModalBtn = document.getElementById("openKeyModalBtn");
     const keyStatusDot = document.getElementById("keyStatusDot");
     const keyStatusLabel = document.getElementById("keyStatusLabel");
@@ -243,9 +264,75 @@
 
     // App State
     let apiKey = "";
+    let selectedModel = "gemini-3.5-flash";
+    let availableModels = [
+      "gemini-3.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-pro"
+    ];
     let chatHistory = [];
     let isGenerating = false;
     let pendingPromptAfterKey = "";
+
+    // Custom Model Dropdown Logic
+    function setModelMenuOpen(isOpen) {
+      modelDropdown.classList.toggle("open", isOpen);
+      modelTrigger.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    function selectModel(modelId) {
+      selectedModel = modelId;
+      selectedModelLabel.textContent = modelId;
+      renderModelOptions();
+    }
+
+    function renderModelOptions() {
+      modelList.innerHTML = "";
+      for (const id of availableModels) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `model-option${id === selectedModel ? " selected" : ""}`;
+        btn.setAttribute("role", "option");
+        btn.setAttribute("aria-selected", String(id === selectedModel));
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = id;
+
+        const checkSpan = document.createElement("span");
+        checkSpan.className = "check-icon";
+        checkSpan.innerHTML = CHECK_ICON_SVG;
+
+        btn.appendChild(nameSpan);
+        btn.appendChild(checkSpan);
+
+        btn.addEventListener("click", () => {
+          selectModel(id);
+          setModelMenuOpen(false);
+        });
+
+        modelList.appendChild(btn);
+      }
+    }
+
+    modelTrigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setModelMenuOpen(!modelDropdown.classList.contains("open"));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!modelDropdown.contains(e.target)) {
+        setModelMenuOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modelDropdown.classList.contains("open")) {
+        setModelMenuOpen(false);
+        modelTrigger.focus();
+      }
+    });
+
+    renderModelOptions();
 
     // Initialize API Key from localStorage
     const storedKey = localStorage.getItem(STORAGE_KEY);
@@ -363,13 +450,18 @@
     reloadPromptBtn.addEventListener("click", loadExternalPrompt);
 
     // Refresh Available Gemini Models
-    refreshModelsBtn.addEventListener("click", async () => {
+    refreshModelsBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+
       if (!apiKey) {
+        setModelMenuOpen(false);
         openKeyModalBtn.click();
         return;
       }
 
       refreshModelsBtn.disabled = true;
+      refreshModelsBtn.classList.add("spinning");
+
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
@@ -390,26 +482,21 @@
           .map((model) => model.name.replace(/^models\//, ""));
 
         if (compatible.length > 0) {
-          const current = modelSelect.value;
-          modelSelect.innerHTML = "";
           compatible.sort().reverse();
-
-          for (const id of compatible) {
-            const option = document.createElement("option");
-            option.value = id;
-            option.textContent = id;
-            modelSelect.appendChild(option);
-          }
-
-          modelSelect.value = compatible.includes(current)
-            ? current
+          availableModels = compatible;
+          const nextModel = compatible.includes(selectedModel)
+            ? selectedModel
             : compatible.find((id) => id === "gemini-3.5-flash") || compatible[0];
+          selectModel(nextModel);
+          setModelMenuOpen(false);
           appendBanner(`Loaded ${compatible.length} models supported by your API key.`);
         }
       } catch (err) {
+        setModelMenuOpen(false);
         appendBanner(`Model refresh failed: ${err.message}`, true);
       } finally {
         refreshModelsBtn.disabled = false;
+        refreshModelsBtn.classList.remove("spinning");
       }
     });
 
@@ -692,7 +779,7 @@
       let fullReply = "";
 
       try {
-        const model = modelSelect.value.replace(/^models\//, "");
+        const model = selectedModel.replace(/^models\//, "");
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
 
         const payload = {
