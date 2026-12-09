@@ -3,489 +3,1047 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Engineering IV GoKart — AI Project Assistant</title>
+  <title>Engineering IV GoKart — AI Assistant</title>
   <style>
     :root {
-      --bg: #0d1015;
-      --surface: #161b22;
-      --surface-alt: #1f2630;
-      --border: #2d3643;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #ff5722;
-      --accent-hover: #ff7043;
-      --ok: #3fb950;
-      --warn: #d29922;
-      --err: #f85149;
-      --radius: 10px;
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-hover: #1f242d;
+      --user-bubble: #232732;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --ok: #34d399;
+      --err: #f87171;
+      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    html, body {
+      height: 100%;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
     }
 
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+    .app {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Top Minimal Header */
+    .topbar {
+      height: 56px;
+      padding: 0 18px;
+      display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 17, 21, 0.85);
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
       gap: 12px;
+      z-index: 10;
     }
 
-    .brand {
+    .topbar-left, .topbar-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .badge {
-      background: var(--accent);
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.75rem;
-      padding: 4px 8px;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
-    .status-pill {
-      font-size: 0.8rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .status-pill.ok { color: var(--ok); border-color: rgba(63, 185, 80, 0.4); }
-    .status-pill.err { color: var(--err); border-color: rgba(248, 81, 73, 0.4); }
-
-    .container {
-      width: 100%;
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 16px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: 10px;
-      align-items: center;
-    }
-
-    @media (max-width: 700px) {
-      .controls-grid { grid-template-columns: 1fr; }
-    }
-
-    .input-group {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    input[type="password"],
-    input[type="text"],
-    select,
-    textarea {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 0.9rem;
-      font-family: inherit;
-    }
-
-    input[type="password"],
-    input[type="text"] {
-      width: 100%;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    button {
-      background: var(--surface-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 13px;
-      font-size: 0.85rem;
+    .brand-title {
+      font-size: 0.95rem;
       font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
       white-space: nowrap;
     }
 
-    button:hover:not(:disabled) {
-      border-color: var(--accent);
-    }
-
-    button.primary {
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
       background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
     }
 
-    button.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
+    .model-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px 6px 2px 10px;
+      transition: border-color 0.15s;
     }
 
-    button:disabled {
-      opacity: 0.5;
+    .model-pill:hover {
+      border-color: var(--border-strong);
+    }
+
+    .model-pill select {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-family: var(--font);
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      padding-right: 4px;
+    }
+
+    .model-pill select option {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
-    .sub-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 10px;
+    .nav-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
       font-size: 0.82rem;
-      color: var(--muted);
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      white-space: nowrap;
     }
 
-    .sub-controls label {
+    .nav-btn:hover {
+      color: var(--text);
+      background: var(--surface);
+      border-color: var(--border-strong);
+    }
+
+    .key-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--err);
+    }
+
+    .key-status-dot.connected {
+      background: var(--ok);
+    }
+
+    /* Scrollable Chat Area */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 16px 32px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-column {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Welcome / Empty State */
+    .welcome {
+      margin: auto 0;
+      padding: 20px 0 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 22px;
+    }
+
+    .welcome.hidden {
+      display: none;
+    }
+
+    .welcome-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(249, 115, 22, 0.12);
+      border: 1px solid rgba(249, 115, 22, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .welcome h1 {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+
+    .welcome p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    /* Inline Quick API Key Setup (shown only when no key is set) */
+    .inline-key-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inline-key-card.hidden {
+      display: none;
+    }
+
+    .inline-key-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .inline-key-row input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .inline-key-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .inline-key-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .inline-key-meta label {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       cursor: pointer;
     }
 
-    .sub-controls a {
+    .inline-key-meta a {
       color: var(--accent);
       text-decoration: none;
     }
-    .sub-controls a:hover { text-decoration: underline; }
 
-    .drawer {
-      display: none;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+    .inline-key-meta a:hover {
+      text-decoration: underline;
     }
-    .drawer.open { display: block; }
 
-    .drawer textarea {
+    /* Starter Grid */
+    .starter-grid {
       width: 100%;
-      min-height: 200px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.82rem;
-      line-height: 1.45;
-      resize: vertical;
-      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 6px;
     }
 
-    .drawer-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 8px;
-      gap: 8px;
-      flex-wrap: wrap;
+    @media (max-width: 600px) {
+      .starter-grid {
+        grid-template-columns: 1fr;
+      }
+      .hide-mobile {
+        display: none;
+      }
     }
 
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip {
-      font-size: 0.8rem;
-      padding: 6px 11px;
-      border-radius: 999px;
+    .starter-card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .starter-card:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .starter-card strong {
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .starter-card span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Message Stream */
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .msg-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+
+    .user-bubble {
+      max-width: 78%;
+      background: var(--user-bubble);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 18px 18px 4px 18px;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .bot-turn {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .bot-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(249, 115, 22, 0.15);
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .bot-content {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.96rem;
+      line-height: 1.65;
       color: var(--text);
     }
 
-    .chat-box {
-      flex: 1;
-      min-height: 360px;
-      max-height: 58vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding: 16px;
+    .bot-content p {
+      margin-bottom: 12px;
+    }
+
+    .bot-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .bot-content h3 {
+      font-size: 1.02rem;
+      font-weight: 600;
+      margin: 16px 0 8px;
+      color: #fff;
+    }
+
+    .bot-content ul, .bot-content ol {
+      margin: 8px 0 12px 22px;
+    }
+
+    .bot-content li {
+      margin-bottom: 6px;
+    }
+
+    .bot-content code {
+      font-family: var(--mono);
+      font-size: 0.85em;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      padding: 2px 6px;
+      border-radius: 5px;
     }
 
-    .msg {
-      max-width: 84%;
-      padding: 11px 14px;
-      border-radius: 10px;
-      line-height: 1.55;
-      font-size: 0.93rem;
-      word-wrap: break-word;
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      background: var(--accent);
-      color: #fff;
-      border-bottom-right-radius: 3px;
-    }
-
-    .msg.bot {
-      align-self: flex-start;
-      background: var(--surface-alt);
+    .bot-content pre {
+      background: #0a0c0f;
       border: 1px solid var(--border);
-      border-bottom-left-radius: 3px;
+      border-radius: 10px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      margin: 12px 0;
     }
 
-    .msg.system-note {
-      align-self: center;
-      max-width: 100%;
+    .bot-content pre code {
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .system-banner {
+      margin: 0 auto;
       font-size: 0.82rem;
-      color: var(--muted);
-      background: transparent;
-      border: 1px dashed var(--border);
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
       text-align: center;
     }
 
-    .msg.bot p { margin-bottom: 8px; }
-    .msg.bot p:last-child { margin-bottom: 0; }
-    .msg.bot ul, .msg.bot ol { margin: 6px 0 8px 20px; }
-    .msg.bot li { margin-bottom: 4px; }
-    .msg.bot code {
-      background: rgba(0, 0, 0, 0.35);
-      padding: 2px 5px;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.85em;
+    .system-banner.error {
+      color: var(--err);
+      border-color: rgba(248, 113, 113, 0.35);
     }
-    .msg.bot pre {
-      background: #090c10;
-      border: 1px solid var(--border);
-      padding: 10px;
-      border-radius: 6px;
-      overflow-x: auto;
-      margin: 8px 0;
-    }
-    .msg.bot pre code { background: none; padding: 0; }
 
-    .composer {
+    /* Typing Dots */
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      padding: 8px 0;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* Bottom Floating Composer */
+    .composer-wrap {
+      padding: 8px 16px 18px;
+      background: linear-gradient(to top, var(--bg) 75%, rgba(15, 17, 21, 0));
+      flex-shrink: 0;
+    }
+
+    .composer-box {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 10px 12px 10px 16px;
       display: flex;
+      align-items: flex-end;
       gap: 10px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s;
     }
 
-    .composer input {
+    .composer-box:focus-within {
+      border-color: rgba(249, 115, 22, 0.65);
+    }
+
+    .composer-box textarea {
       flex: 1;
-      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font);
       font-size: 0.95rem;
+      line-height: 1.5;
+      resize: none;
+      max-height: 180px;
+      outline: none;
+      padding: 3px 0;
     }
 
-    .typing {
-      font-style: italic;
-      color: var(--muted);
+    .composer-box textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .composer-hint {
+      max-width: 760px;
+      margin: 7px auto 0;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Modal Dialogs */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal.small {
+      max-width: 460px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .modal textarea {
+      width: 100%;
+      min-height: 280px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+
+    .modal textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="badge">Eng IV</span>
-      <h1>GoKart Capstone AI Assistant</h1>
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-title">
+          <span class="brand-dot"></span>
+          <span>Eng IV GoKart</span>
+        </div>
+
+        <div class="model-pill" title="Select Gemini Model">
+          <select id="modelSelect">
+            <option value="gemini-3.5-flash" selected>gemini-3.5-flash</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-3.5-pro">gemini-3.5-pro</option>
+          </select>
+          <button type="button" class="icon-btn" id="refreshModelsBtn" title="Refresh available models">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+              <path d="M21 3v5h-5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="nav-btn" id="openKeyModalBtn" title="Configure Gemini API Key">
+          <span class="key-status-dot" id="keyStatusDot"></span>
+          <span id="keyStatusLabel">API Key</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="openPromptModalBtn" title="View or Edit Project Specs (prompt.txt)">
+          <span class="hide-mobile">Specs</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+        </button>
+
+        <button type="button" class="nav-btn" id="newChatBtn" title="Start a new chat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span class="hide-mobile">New Chat</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Chat Area -->
+    <main class="scroll-area" id="scrollArea">
+      <div class="chat-column">
+        <!-- Empty / Welcome Screen -->
+        <section class="welcome" id="welcomeScreen">
+          <span class="welcome-badge">Engineering IV Capstone</span>
+          <h1>GoKart Technical Assistant</h1>
+          <p>Ask questions about our chassis FEA, powertrain architecture, telemetry, safety systems, and bill of materials.</p>
+
+          <!-- Compact API Key Setup Card (automatically hides once key is saved) -->
+          <div class="inline-key-card" id="inlineKeyCard">
+            <div class="inline-key-row">
+              <input
+                type="password"
+                id="inlineKeyInput"
+                placeholder="Paste your free Gemini API key (AIza...)"
+                autocomplete="off"
+              />
+              <button type="button" class="btn-primary" id="inlineKeySaveBtn">Continue</button>
+            </div>
+            <div class="inline-key-meta">
+              <label>
+                <input type="checkbox" id="inlineRememberChk" checked />
+                Remember key in browser
+              </label>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
+                Get free API key ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Starter Prompts -->
+          <div class="starter-grid" id="starterGrid">
+            <button type="button" class="starter-card" data-prompt="What are the motor, controller, and battery specifications?">
+              <strong>Powertrain & Battery</strong>
+              <span>Motor rating, reduction ratio, and runtime</span>
+            </button>
+            <button type="button" class="starter-card" data-prompt="How was the chassis designed and validated with FEA?">
+              <strong>Chassis & FEA Validation</strong>
+              <span>Frame tubing, geometry, and safety factors</span>
+            </button>
+            <button type="button" class="starter-card" data-prompt="What safety systems and telemetry are built into the go-kart?">
+              <strong>Safety & Telemetry</strong>
+              <span>Kill switches, restraints, and data logging</span>
+            </button>
+            <button type="button" class="starter-card" data-prompt="Break down the project budget, BOM cost drivers, and testing status.">
+              <strong>Budget & Build Status</strong>
+              <span>Cost breakdown and current testing milestones</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Active Conversation Messages -->
+        <section class="messages" id="messagesContainer"></section>
+      </div>
+    </main>
+
+    <!-- Bottom Composer -->
+    <footer class="composer-wrap">
+      <form class="composer-box" id="chatForm">
+        <textarea
+          id="userInput"
+          rows="1"
+          placeholder="Ask about the Engineering IV GoKart..."
+        ></textarea>
+        <button type="submit" class="send-btn" id="sendBtn" title="Send message">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="12" y1="19" x2="12" y2="5"/>
+            <polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </button>
+      </form>
+      <div class="composer-hint">
+        Answers are grounded in <code>prompt.txt</code> · Your API key stays strictly in your browser
+      </div>
+    </footer>
+  </div>
+
+  <!-- API Key Modal -->
+  <div class="modal-backdrop" id="keyModal">
+    <div class="modal small">
+      <div class="modal-header">
+        <h2>Gemini API Key</h2>
+        <button type="button" class="icon-btn" data-close="keyModal">✕</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+        Enter your personal Google AI Studio key. Requests go directly from your browser to Google's Gemini API.
+      </p>
+      <div class="inline-key-row">
+        <input
+          type="password"
+          id="modalKeyInput"
+          placeholder="AIza..."
+          autocomplete="off"
+        />
+        <button type="button" class="nav-btn" id="toggleModalKeyBtn">Show</button>
+      </div>
+      <div class="inline-key-meta">
+        <label>
+          <input type="checkbox" id="modalRememberChk" />
+          Save in browser (localStorage)
+        </label>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
+          Get free key ↗
+        </a>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="nav-btn" id="clearKeyBtn" style="color: var(--err);">Remove Key</button>
+        <button type="button" class="btn-primary" id="saveModalKeyBtn">Save Key</button>
+      </div>
     </div>
-    <span id="promptStatus" class="status-pill">Loading prompt.txt…</span>
-  </header>
+  </div>
 
-  <main class="container">
-    <!-- API Key & Prompt Controls -->
-    <section class="panel">
-      <div class="controls-grid">
-        <div class="input-group">
-          <input
-            type="password"
-            id="apiKeyInput"
-            placeholder="Paste your free Gemini API key (AIza...)"
-            autocomplete="off"
-          />
-          <button type="button" id="toggleKeyBtn" title="Show/Hide Key">Show</button>
-        </div>
-
-        <select id="modelSelect" title="Gemini Model">
-            <option value="gemini-3.5-flash" selected>gemini-3.5-flash (More Reasoning)</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended)</option>
-            <option value="gemini-3.5-pro">gemini-3.5-pro (Deep Reasoning)</option>
-        </select>
-
-        <button type="button" id="togglePromptBtn">View / Edit prompt.txt</button>
+  <!-- Specs / prompt.txt Modal -->
+  <div class="modal-backdrop" id="promptModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Project Knowledge Base (<code>prompt.txt</code>)</h2>
+        <button type="button" class="icon-btn" data-close="promptModal">✕</button>
       </div>
-
-      <div class="sub-controls">
-        <div>
-          <label>
-            <input type="checkbox" id="rememberKeyChk" />
-            Save key in this browser (localStorage)
-          </label>
-          &nbsp;·&nbsp;
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
-            Get a free Gemini API key ↗
-          </a>
-        </div>
-        <button type="button" id="clearChatBtn">Clear Chat</button>
-      </div>
-
-      <!-- Collapsible System Prompt Drawer -->
-      <div id="promptDrawer" class="drawer">
-        <div style="font-size: 0.82rem; color: var(--muted);">
-          Loaded from <code>./prompt.txt</code>. Edits below apply immediately to your current session (update <code>prompt.txt</code> in GitHub to save permanently).
-        </div>
-        <textarea id="promptEditor" spellcheck="false"></textarea>
-        <div class="drawer-actions">
-          <span id="promptCharCount" style="font-size: 0.8rem; color: var(--muted);">0 chars</span>
-          <button type="button" id="reloadPromptBtn">Reload from prompt.txt</button>
+      <p id="promptFileStatus" style="font-size: 0.82rem; color: var(--text-muted);">
+        Loading prompt.txt…
+      </p>
+      <textarea id="promptEditor" spellcheck="false"></textarea>
+      <div class="modal-footer">
+        <span id="promptCharCount" style="font-size: 0.8rem; color: var(--text-muted);">0 chars</span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="nav-btn" id="reloadPromptBtn">Reload from file</button>
+          <button type="button" class="btn-primary" data-close="promptModal">Done</button>
         </div>
       </div>
-    </section>
-
-    <!-- Starter Questions -->
-    <section class="chips" id="starterChips">
-      <button type="button" class="chip">What are the motor and battery specs?</button>
-      <button type="button" class="chip">How was the chassis designed and tested?</button>
-      <button type="button" class="chip">What safety systems are built into the kart?</button>
-      <button type="button" class="chip">Break down the project budget and BOM.</button>
-    </section>
-
-    <!-- Chat Messages -->
-    <section class="chat-box" id="chatBox">
-      <div class="msg bot">
-        Welcome! Enter your Google Gemini API key above and ask anything about our <strong>Engineering IV GoKart</strong> design, specs, safety systems, or build progress.
-      </div>
-    </section>
-
-    <!-- Message Input -->
-    <form class="composer" id="chatForm">
-      <input
-        type="text"
-        id="userInput"
-        placeholder="Ask about chassis FEA, gear ratio, battery pack, budget..."
-        required
-      />
-      <button type="submit" class="primary" id="sendBtn">Send</button>
-    </form>
-  </main>
+    </div>
+  </div>
 
   <script>
     const PROMPT_FILE_PATH = "./prompt.txt";
     const STORAGE_KEY = "eng4_gokart_gemini_key";
 
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const toggleKeyBtn = document.getElementById("toggleKeyBtn");
-    const rememberKeyChk = document.getElementById("rememberKeyChk");
+    // DOM Elements
     const modelSelect = document.getElementById("modelSelect");
-    const togglePromptBtn = document.getElementById("togglePromptBtn");
-    const promptDrawer = document.getElementById("promptDrawer");
-    const promptEditor = document.getElementById("promptEditor");
-    const promptCharCount = document.getElementById("promptCharCount");
-    const reloadPromptBtn = document.getElementById("reloadPromptBtn");
-    const promptStatus = document.getElementById("promptStatus");
-    const chatBox = document.getElementById("chatBox");
+    const refreshModelsBtn = document.getElementById("refreshModelsBtn");
+    const openKeyModalBtn = document.getElementById("openKeyModalBtn");
+    const keyStatusDot = document.getElementById("keyStatusDot");
+    const keyStatusLabel = document.getElementById("keyStatusLabel");
+    const openPromptModalBtn = document.getElementById("openPromptModalBtn");
+    const newChatBtn = document.getElementById("newChatBtn");
+
+    const scrollArea = document.getElementById("scrollArea");
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const inlineKeyCard = document.getElementById("inlineKeyCard");
+    const inlineKeyInput = document.getElementById("inlineKeyInput");
+    const inlineKeySaveBtn = document.getElementById("inlineKeySaveBtn");
+    const inlineRememberChk = document.getElementById("inlineRememberChk");
+    const starterGrid = document.getElementById("starterGrid");
+    const messagesContainer = document.getElementById("messagesContainer");
+
     const chatForm = document.getElementById("chatForm");
     const userInput = document.getElementById("userInput");
     const sendBtn = document.getElementById("sendBtn");
-    const clearChatBtn = document.getElementById("clearChatBtn");
 
+    const keyModal = document.getElementById("keyModal");
+    const modalKeyInput = document.getElementById("modalKeyInput");
+    const toggleModalKeyBtn = document.getElementById("toggleModalKeyBtn");
+    const modalRememberChk = document.getElementById("modalRememberChk");
+    const saveModalKeyBtn = document.getElementById("saveModalKeyBtn");
+    const clearKeyBtn = document.getElementById("clearKeyBtn");
+
+    const promptModal = document.getElementById("promptModal");
+    const promptFileStatus = document.getElementById("promptFileStatus");
+    const promptEditor = document.getElementById("promptEditor");
+    const promptCharCount = document.getElementById("promptCharCount");
+    const reloadPromptBtn = document.getElementById("reloadPromptBtn");
+
+    // App State
+    let apiKey = "";
     let chatHistory = [];
     let isGenerating = false;
+    let pendingPromptAfterKey = "";
 
-    // Load saved API key if user previously opted in
-    const savedKey = localStorage.getItem(STORAGE_KEY);
-    if (savedKey) {
-      apiKeyInput.value = savedKey;
-      rememberKeyChk.checked = true;
+    // Initialize API Key from localStorage
+    const storedKey = localStorage.getItem(STORAGE_KEY);
+    if (storedKey) {
+      setApiKey(storedKey, true);
+    } else {
+      updateKeyUI();
     }
 
-    function syncSavedKey() {
-      if (rememberKeyChk.checked && apiKeyInput.value.trim()) {
-        localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
+    function setApiKey(newKey, persist) {
+      apiKey = newKey.trim();
+      if (apiKey && persist) {
+        localStorage.setItem(STORAGE_KEY, apiKey);
       } else {
         localStorage.removeItem(STORAGE_KEY);
       }
+      modalKeyInput.value = apiKey;
+      modalRememberChk.checked = Boolean(persist && apiKey);
+      updateKeyUI();
     }
 
-    apiKeyInput.addEventListener("input", syncSavedKey);
-    rememberKeyChk.addEventListener("change", syncSavedKey);
+    function updateKeyUI() {
+      const hasKey = Boolean(apiKey);
+      keyStatusDot.classList.toggle("connected", hasKey);
+      keyStatusLabel.textContent = hasKey ? "Key Ready" : "Set API Key";
+      inlineKeyCard.classList.toggle("hidden", hasKey);
+    }
 
-    toggleKeyBtn.addEventListener("click", () => {
-      const hidden = apiKeyInput.type === "password";
-      apiKeyInput.type = hidden ? "text" : "password";
-      toggleKeyBtn.textContent = hidden ? "Hide" : "Show";
+    // Inline Key Setup Handlers
+    inlineKeySaveBtn.addEventListener("click", () => {
+      const val = inlineKeyInput.value.trim();
+      if (!val) {
+        inlineKeyInput.focus();
+        return;
+      }
+      setApiKey(val, inlineRememberChk.checked);
+      inlineKeyInput.value = "";
     });
 
-    togglePromptBtn.addEventListener("click", () => {
-      promptDrawer.classList.toggle("open");
+    inlineKeyInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        inlineKeySaveBtn.click();
+      }
     });
 
-    promptEditor.addEventListener("input", () => {
-      promptCharCount.textContent = `${promptEditor.value.length.toLocaleString()} chars`;
+    // Modal Controls
+    openKeyModalBtn.addEventListener("click", () => {
+      modalKeyInput.value = apiKey;
+      modalRememberChk.checked = Boolean(localStorage.getItem(STORAGE_KEY));
+      keyModal.classList.add("open");
+      modalKeyInput.focus();
     });
 
+    toggleModalKeyBtn.addEventListener("click", () => {
+      const hidden = modalKeyInput.type === "password";
+      modalKeyInput.type = hidden ? "text" : "password";
+      toggleModalKeyBtn.textContent = hidden ? "Hide" : "Show";
+    });
+
+    saveModalKeyBtn.addEventListener("click", () => {
+      setApiKey(modalKeyInput.value, modalRememberChk.checked);
+      keyModal.classList.remove("open");
+      if (apiKey && pendingPromptAfterKey) {
+        const queued = pendingPromptAfterKey;
+        pendingPromptAfterKey = "";
+        sendMessage(queued);
+      }
+    });
+
+    clearKeyBtn.addEventListener("click", () => {
+      setApiKey("", false);
+      keyModal.classList.remove("open");
+    });
+
+    openPromptModalBtn.addEventListener("click", () => {
+      promptModal.classList.add("open");
+    });
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    [keyModal, promptModal].forEach((backdrop) => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    // Load external prompt.txt
     async function loadExternalPrompt() {
-      promptStatus.textContent = "Loading prompt.txt…";
-      promptStatus.className = "status-pill";
+      promptFileStatus.textContent = "Loading ./prompt.txt…";
+      promptFileStatus.style.color = "var(--text-muted)";
       try {
-        // Cache-busting query ensures updates pushed to GitHub Pages load immediately
         const res = await fetch(`${PROMPT_FILE_PATH}?t=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
         promptEditor.value = text;
         promptCharCount.textContent = `${text.length.toLocaleString()} chars`;
-        promptStatus.textContent = "prompt.txt loaded";
-        promptStatus.className = "status-pill ok";
+        promptFileStatus.textContent = "Loaded from ./prompt.txt (edits below apply to this session)";
+        promptFileStatus.style.color = "var(--ok)";
       } catch (err) {
-        promptStatus.textContent = "Failed to load prompt.txt";
-        promptStatus.className = "status-pill err";
+        promptFileStatus.textContent =
+          "Could not fetch ./prompt.txt (works automatically on GitHub Pages; use a local server when testing locally).";
+        promptFileStatus.style.color = "var(--err)";
         if (!promptEditor.value.trim()) {
-          promptEditor.value =
-            "You are the AI assistant for our Engineering IV GoKart project. " +
-            "(Note: prompt.txt could not be fetched—if testing locally via file://, serve over HTTP or GitHub Pages.)";
+          promptEditor.value = "You are the AI assistant for our Engineering IV GoKart project.";
         }
-        appendSystemNote(
-          "Could not fetch ./prompt.txt. On GitHub Pages this works automatically; if testing locally, run a local web server (e.g., VS Code Live Server or python -m http.server)."
-        );
       }
     }
 
+    promptEditor.addEventListener("input", () => {
+      promptCharCount.textContent = `${promptEditor.value.length.toLocaleString()} chars`;
+    });
+
     reloadPromptBtn.addEventListener("click", loadExternalPrompt);
 
-    // Safe Markdown-to-HTML renderer (escapes raw HTML first)
+    // Refresh Available Gemini Models
+    refreshModelsBtn.addEventListener("click", async () => {
+      if (!apiKey) {
+        openKeyModalBtn.click();
+        return;
+      }
+      refreshModelsBtn.disabled = true;
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+        const compatible = (data.models || [])
+          .filter(
+            (m) =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes("generateContent") &&
+              m.name &&
+              m.name.includes("gemini")
+          )
+          .map((m) => m.name.replace(/^models\//, ""));
+
+        if (compatible.length > 0) {
+          const current = modelSelect.value;
+          modelSelect.innerHTML = "";
+          compatible.sort().reverse();
+          for (const id of compatible) {
+            const opt = document.createElement("option");
+            opt.value = id;
+            opt.textContent = id;
+            modelSelect.appendChild(opt);
+          }
+          modelSelect.value = compatible.includes(current)
+            ? current
+            : compatible.find((id) => id === "gemini-3.5-flash") || compatible[0];
+          appendBanner(`Loaded ${compatible.length} models supported by your API key.`);
+        }
+      } catch (err) {
+        appendBanner(`Model refresh failed: ${err.message}`, true);
+      } finally {
+        refreshModelsBtn.disabled = false;
+      }
+    });
+
+    // Safe Markdown Renderer
     function renderSafeMarkdown(rawText) {
       const escaped = rawText
         .replace(/&/g, "&amp;")
@@ -504,77 +1062,108 @@
 
       const lines = text.split("\n");
       let html = "";
-      let inList = false;
+      let listType = null;
 
       for (const line of lines) {
-        const bulletMatch = line.match(/^\s*[-*•]\s+(.*)$/);
-        if (bulletMatch) {
-          if (!inList) {
+        const headingMatch = line.match(/^#{1,3}\s+(.*)$/);
+        const ulMatch = line.match(/^\s*[-*•]\s+(.*)$/);
+        const olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+
+        if (headingMatch) {
+          if (listType) { html += `</${listType}>`; listType = null; }
+          html += `<h3>${headingMatch[1]}</h3>`;
+        } else if (ulMatch) {
+          if (listType !== "ul") {
+            if (listType) html += `</${listType}>`;
             html += "<ul>";
-            inList = true;
+            listType = "ul";
           }
-          html += `<li>${bulletMatch[1]}</li>`;
+          html += `<li>${ulMatch[1]}</li>`;
+        } else if (olMatch) {
+          if (listType !== "ol") {
+            if (listType) html += `</${listType}>`;
+            html += "<ol>";
+            listType = "ol";
+          }
+          html += `<li>${olMatch[1]}</li>`;
         } else {
-          if (inList) {
-            html += "</ul>";
-            inList = false;
+          if (listType) { html += `</${listType}>`; listType = null; }
+          if (line.trim() !== "") {
+            html += `<p>${line}</p>`;
           }
-          if (line.trim() === "") {
-            continue;
-          }
-          html += `<p>${line}</p>`;
         }
       }
+      if (listType) html += `</${listType}>`;
 
-      if (inList) html += "</ul>";
       return html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => codeBlocks[Number(i)]);
     }
 
-    function appendMessage(role, text) {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      if (role === "bot") {
-        div.innerHTML = renderSafeMarkdown(text);
-      } else {
-        div.textContent = text;
-      }
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      return div;
+    function scrollToBottom() {
+      scrollArea.scrollTop = scrollArea.scrollHeight;
     }
 
-    function appendSystemNote(text) {
-      const div = document.createElement("div");
-      div.className = "msg system-note";
-      div.textContent = text;
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
+    function appendUserMessage(text) {
+      welcomeScreen.classList.add("hidden");
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+      const bubble = document.createElement("div");
+      bubble.className = "user-bubble";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      messagesContainer.appendChild(row);
+      scrollToBottom();
     }
 
-    async function sendMessage(messageText) {
+    function appendBotTurn() {
+      welcomeScreen.classList.add("hidden");
+      const row = document.createElement("div");
+      row.className = "msg-row bot";
+      row.innerHTML = `
+        <div class="bot-turn">
+          <div class="bot-avatar">IV</div>
+          <div class="bot-content">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      `;
+      messagesContainer.appendChild(row);
+      scrollToBottom();
+      return row.querySelector(".bot-content");
+    }
+
+    function appendBanner(text, isError = false) {
+      welcomeScreen.classList.add("hidden");
+      const banner = document.createElement("div");
+      banner.className = `system-banner${isError ? " error" : ""}`;
+      banner.textContent = text;
+      messagesContainer.appendChild(banner);
+      scrollToBottom();
+    }
+
+    async function sendMessage(text) {
       if (isGenerating) return;
+      const trimmed = text.trim();
+      if (!trimmed) return;
 
-      const apiKey = apiKeyInput.value.trim();
       if (!apiKey) {
-        appendSystemNote("Please enter your Gemini API key above before sending a message.");
-        apiKeyInput.focus();
+        pendingPromptAfterKey = trimmed;
+        openKeyModalBtn.click();
         return;
       }
 
-      const systemPrompt = promptEditor.value.trim();
-      const model = modelSelect.value;
-
-      appendMessage("user", messageText);
-      const pendingTurn = { role: "user", parts: [{ text: messageText }] };
+      appendUserMessage(trimmed);
+      const pendingTurn = { role: "user", parts: [{ text: trimmed }] };
       const requestContents = [...chatHistory, pendingTurn];
 
       isGenerating = true;
       sendBtn.disabled = true;
-      const typingDiv = appendMessage("bot", "Thinking…");
-      typingDiv.classList.add("typing");
+      const botContentEl = appendBotTurn();
 
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent( model )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const model = modelSelect.value.replace(/^models\//, "");
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
         const payload = {
           contents: requestContents,
@@ -584,6 +1173,7 @@
           }
         };
 
+        const systemPrompt = promptEditor.value.trim();
         if (systemPrompt) {
           payload.systemInstruction = {
             parts: [{ text: systemPrompt }]
@@ -597,49 +1187,64 @@
         });
 
         const data = await response.json();
-
         if (!response.ok) {
-          const apiErr = data?.error?.message || `API Error (${response.status})`;
-          throw new Error(apiErr);
+          throw new Error(data?.error?.message || `API Error (${response.status})`);
         }
 
-        const replyText = data?.candidates?.[0]?.content?.parts
-          ?.map((part) => part.text || "")
-          .join("")
-          .trim() || "No response returned by the model.";
+        const replyText =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("")
+            .trim() || "No response returned by the model.";
 
-        typingDiv.classList.remove("typing");
-        typingDiv.innerHTML = renderSafeMarkdown(replyText);
+        botContentEl.innerHTML = renderSafeMarkdown(replyText);
         chatHistory.push(pendingTurn);
         chatHistory.push({ role: "model", parts: [{ text: replyText }] });
       } catch (err) {
-        typingDiv.remove();
-        appendSystemNote(`Error: ${err.message}`);
+        botContentEl.closest(".msg-row").remove();
+        appendBanner(`Error: ${err.message}`, true);
       } finally {
         isGenerating = false;
         sendBtn.disabled = false;
-        chatBox.scrollTop = chatBox.scrollHeight;
+        scrollToBottom();
+        userInput.focus();
       }
     }
 
-    chatForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const text = userInput.value.trim();
-      if (!text) return;
-      userInput.value = "";
-      sendMessage(text);
+    // Auto-resize composer textarea & handle Enter vs Shift+Enter
+    userInput.addEventListener("input", () => {
+      userInput.style.height = "auto";
+      userInput.style.height = `${Math.min(userInput.scrollHeight, 180)}px`;
     });
 
-    document.getElementById("starterChips").addEventListener("click", (e) => {
-      if (e.target.classList.contains("chip")) {
-        sendMessage(e.target.textContent);
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.dispatchEvent(new Event("submit"));
       }
     });
 
-    clearChatBtn.addEventListener("click", () => {
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = userInput.value;
+      if (!text.trim()) return;
+      userInput.value = "";
+      userInput.style.height = "auto";
+      sendMessage(text);
+    });
+
+    starterGrid.addEventListener("click", (e) => {
+      const card = e.target.closest(".starter-card");
+      if (card) {
+        sendMessage(card.dataset.prompt);
+      }
+    });
+
+    newChatBtn.addEventListener("click", () => {
       chatHistory = [];
-      chatBox.innerHTML = "";
-      appendMessage("bot", "Chat cleared. Ask another question about the Engineering IV GoKart!");
+      messagesContainer.innerHTML = "";
+      welcomeScreen.classList.remove("hidden");
+      userInput.focus();
     });
 
     loadExternalPrompt();
