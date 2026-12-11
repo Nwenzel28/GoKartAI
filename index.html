@@ -432,33 +432,51 @@
       });
     });
 
-    // Load external prompt.txt and modular spec files
+    let promptReadyPromise = null;
+
+    // Load external prompt.txt and modular spec files (fault-tolerant)
     async function loadExternalPrompt() {
       promptFileStatus.textContent = "Loading prompt.txt and specs…";
       promptFileStatus.style.color = "var(--text-muted)";
-      try {
-        const cacheBust = `t=${Date.now()}`;
-        const allPaths = [PROMPT_FILE_PATH, ...SPEC_FILES];
-        const responses = await Promise.all(
-          allPaths.map(async (path) => {
-            const res = await fetch(`${path}?${cacheBust}`);
-            if (!res.ok) throw new Error(`${path} (HTTP ${res.status})`);
-            return res.text();
-          })
-        );
 
-        const combinedText = responses.map((t) => t.trim()).join("\n\n");
+      const cacheBust = `t=${Date.now()}`;
+      const allPaths = [PROMPT_FILE_PATH, ...SPEC_FILES];
+
+      const results = await Promise.allSettled(
+        allPaths.map(async (path) => {
+          const res = await fetch(`${path}?${cacheBust}`);
+          if (!res.ok) throw new Error(`${path} (HTTP ${res.status})`);
+          const text = await res.text();
+          return { path, text: text.trim() };
+        })
+      );
+
+      const loaded = [];
+      const failed = [];
+
+      for (const result of results) {
+        if (result.status === "fulfilled" && result.value.text) {
+          loaded.push(result.value.text);
+        } else if (result.status === "rejected") {
+          failed.push(result.reason.message);
+        }
+      }
+
+      if (loaded.length > 0) {
+        const combinedText = loaded.join("\n\n");
         promptEditor.value = combinedText;
         promptCharCount.textContent = `${combinedText.length.toLocaleString()} chars`;
+      } else if (!promptEditor.value.trim()) {
+        promptEditor.value = "You are the AI assistant for our Engineering IV GoKart project.";
+      }
+
+      if (failed.length === 0) {
         promptFileStatus.textContent = `Loaded prompt.txt + ${SPEC_FILES.length} spec files (edits below apply to this session)`;
         promptFileStatus.style.color = "var(--ok)";
-      } catch (err) {
-        promptFileStatus.textContent =
-          `Could not fetch ${err.message} (works on GitHub Pages; use a local server when testing locally).`;
+      } else {
+        promptFileStatus.textContent = `Loaded ${loaded.length}/${allPaths.length} files. Failed: ${failed.join(", ")}`;
         promptFileStatus.style.color = "var(--err)";
-        if (!promptEditor.value.trim()) {
-          promptEditor.value = "You are the AI assistant for our Engineering IV GoKart project.";
-        }
+        appendBanner(`Warning: Could not load ${failed.join(", ")}`, true);
       }
     }
 
@@ -788,6 +806,11 @@
         return;
       }
 
+      // Ensure prompt.txt and specs/*.md have finished loading before first send
+      if (promptReadyPromise) {
+        await promptReadyPromise;
+      }
+
       appendUserMessage(trimmed);
       const pendingTurn = { role: "user", parts: [{ text: trimmed }] };
       const requestContents = [...chatHistory, pendingTurn];
@@ -942,7 +965,7 @@
       userInput.focus();
     });
 
-    loadExternalPrompt();
+    promptReadyPromise = loadExternalPrompt();
   </script>
 </body>
 </html>
