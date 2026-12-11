@@ -10,6 +10,6 @@
 
 ## 7. TESTING MILESTONES & CURRENT STATUS
 - CAD & FEA Sign-Off: [Completed]
-- Frame Fabrication: [Completed]
-- Rolling Chassis & Brake Test: [Completed — 60-0 ft stopping distance: TBD]
-- Full Powertrain Dyno / Track Testing: [In Progress]
+- Frame Fabrication: [In Progress]
+- Rolling Chassis & Brake Test: [Not Started]
+- Full Powertrain Dyno / Track Testing: [Not Started]
