@@ -18,7 +18,7 @@
 
         <span class="header-divider"></span>
 
-        <!-- Custom Model Dropdown -->
+        <!-- Model Dropdown -->
         <div class="model-dropdown" id="modelDropdown">
           <button
             type="button"
@@ -54,7 +54,7 @@
           <span id="keyStatusLabel">API Key</span>
         </button>
 
-        <button type="button" class="nav-btn" id="openPromptModalBtn" title="View or Edit Project Specs (prompt.txt)">
+        <button type="button" class="nav-btn" id="openPromptModalBtn" title="Inspect Loaded Project Specs">
           <span class="hide-mobile">Specs</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -77,19 +77,19 @@
     <!-- Scrollable Chat Area -->
     <main class="scroll-area" id="scrollArea">
       <div class="chat-column">
-        <!-- Empty / Welcome Screen -->
+        <!-- Welcome Screen -->
         <section class="welcome" id="welcomeScreen">
-          <span class="welcome-badge">Engineering IV</span>
+          <span class="welcome-badge">Engineering IV Capstone</span>
           <h1>GoKart Technical Assistant</h1>
-          <p>Ask questions about our chassis FEA, powertrain architecture, telemetry, safety systems, and bill of materials.</p>
+          <p>Ask about our overview, chassis, powertrain, suspension &amp; brakes, electronics &amp; safety, and BOM &amp; testing.</p>
 
-          <!-- Compact API Key Setup Card (automatically hides once key is saved) -->
+          <!-- Compact BYOK Setup Card -->
           <div class="inline-key-card" id="inlineKeyCard">
             <div class="inline-key-row">
               <input
                 type="password"
                 id="inlineKeyInput"
-                placeholder="Paste your free Gemini API key (AIza...)"
+                placeholder="Paste your Gemini API key (AIza...)"
                 autocomplete="off"
               />
               <button type="button" class="btn-primary" id="inlineKeySaveBtn">Continue</button>
@@ -100,34 +100,34 @@
                 Remember key in browser
               </label>
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
-                Get free API key ↗
+                Get API key ↗
               </a>
             </div>
           </div>
 
-          <!-- Starter Prompts -->
+          <!-- Starter Prompts Aligned with specs/ -->
           <div class="starter-grid" id="starterGrid">
-            <button type="button" class="starter-card" data-prompt="What are the motor, controller, and battery specifications?">
-              <strong>Powertrain & Battery</strong>
-              <span>Motor rating, reduction ratio, and runtime</span>
+            <button type="button" class="starter-card" data-prompt="Summarize our go-kart overview, design goals, and powertrain specifications.">
+              <strong>Overview &amp; Powertrain</strong>
+              <span>Architecture, motor/drive, and battery</span>
             </button>
-            <button type="button" class="starter-card" data-prompt="How was the chassis designed and validated with FEA?">
-              <strong>Chassis & FEA Validation</strong>
-              <span>Frame tubing, geometry, and safety factors</span>
+            <button type="button" class="starter-card" data-prompt="What are our chassis, suspension, and braking specifications and design trade-offs?">
+              <strong>Chassis, Suspension &amp; Brakes</strong>
+              <span>Frame, handling geometry, and stopping</span>
             </button>
-            <button type="button" class="starter-card" data-prompt="What safety systems and telemetry are built into the go-kart?">
-              <strong>Safety & Telemetry</strong>
-              <span>Kill switches, restraints, and data logging</span>
+            <button type="button" class="starter-card" data-prompt="Detail our electronics, safety systems, and key engineering trade-offs.">
+              <strong>Electronics &amp; Safety</strong>
+              <span>Controls, protection, and safety interlocks</span>
             </button>
-            <button type="button" class="starter-card" data-prompt="Break down the project budget, BOM cost drivers, and testing status in a table.">
-              <strong>Budget & Build Status</strong>
-              <span>Cost breakdown and current testing milestones</span>
+            <button type="button" class="starter-card" data-prompt="Summarize our BOM and testing status in a table, noting any [TBD] items.">
+              <strong>BOM &amp; Testing Status</strong>
+              <span>Parts list, test milestones, and open [TBD] items</span>
             </button>
           </div>
         </section>
 
         <!-- Active Conversation Messages -->
-        <section class="messages" id="messagesContainer"></section>
+        <section class="messages" id="messagesContainer" aria-live="polite"></section>
       </div>
     </main>
 
@@ -137,8 +137,14 @@
         <textarea
           id="userInput"
           rows="1"
-          placeholder="Ask about the Engineering IV GoKart..."
+          placeholder="Ask about chassis, powertrain, brakes, safety, BOM, or testing..."
         ></textarea>
+        <button type="button" class="stop-btn hidden" id="stopBtn" title="Stop generating response">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+          </svg>
+          <span>Stop</span>
+        </button>
         <button type="submit" class="send-btn" id="sendBtn" title="Send message">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <line x1="12" y1="19" x2="12" y2="5"/>
@@ -147,20 +153,20 @@
         </button>
       </form>
       <div class="composer-hint">
-        Answers are grounded in <code>prompt.txt</code> · Your API key stays strictly in your browser
+        Grounded in <code>prompt.txt</code> &amp; <code>specs/*.md</code> · BYOK (key stored locally in browser)
       </div>
     </footer>
   </div>
 
   <!-- API Key Modal -->
-  <div class="modal-backdrop" id="keyModal">
+  <div class="modal-backdrop" id="keyModal" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
     <div class="modal small">
       <div class="modal-header">
-        <h2>Gemini API Key</h2>
-        <button type="button" class="icon-btn" data-close="keyModal">✕</button>
+        <h2 id="keyModalTitle">Gemini API Key</h2>
+        <button type="button" class="icon-btn" data-close="keyModal" aria-label="Close API Key modal">✕</button>
       </div>
       <p class="modal-desc">
-        Enter your personal Google AI Studio key. Requests go directly from your browser to Google's Gemini API.
+        Enter your Google AI Studio key. Requests go directly from your browser to Google's Gemini API.
       </p>
       <div class="inline-key-row">
         <input
@@ -177,7 +183,7 @@
           Save in browser (localStorage)
         </label>
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
-          Get free key ↗
+          Get API key ↗
         </a>
       </div>
       <div class="modal-footer">
@@ -187,21 +193,23 @@
     </div>
   </div>
 
-  <!-- Specs / prompt.txt Modal -->
-  <div class="modal-backdrop" id="promptModal">
+  <!-- Specs Modal -->
+  <div class="modal-backdrop" id="promptModal" role="dialog" aria-modal="true" aria-labelledby="promptModalTitle">
     <div class="modal">
       <div class="modal-header">
-        <h2>Project Knowledge Base (<code>prompt.txt</code>)</h2>
-        <button type="button" class="icon-btn" data-close="promptModal">✕</button>
+        <h2 id="promptModalTitle">Loaded Knowledge Base</h2>
+        <button type="button" class="icon-btn" data-close="promptModal" aria-label="Close Specs modal">✕</button>
       </div>
       <p id="promptFileStatus" class="modal-status">
-        Loading prompt.txt…
+        Loading prompt.txt and specs/*.md…
       </p>
+      <div class="spec-pills" id="specPills"></div>
       <textarea id="promptEditor" spellcheck="false"></textarea>
       <div class="modal-footer">
-        <span id="promptCharCount" class="modal-count">0 chars</span>
+        <span id="promptCharCount" class="modal-count">0 chars · Session-only edits</span>
         <div class="modal-actions">
-          <button type="button" class="nav-btn" id="reloadPromptBtn">Reload from file</button>
+          <button type="button" class="nav-btn" id="copyPromptBtn">Copy</button>
+          <button type="button" class="nav-btn" id="reloadPromptBtn">Reload files</button>
           <button type="button" class="btn-primary" data-close="promptModal">Done</button>
         </div>
       </div>
@@ -231,6 +239,12 @@
         <polyline points="20 6 9 17 4 12"/>
       </svg>`;
 
+    const RETRY_ICON_SVG = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+        <path d="M21 3v5h-5"/>
+      </svg>`;
+
     // DOM Elements
     const modelDropdown = document.getElementById("modelDropdown");
     const modelTrigger = document.getElementById("modelTrigger");
@@ -255,6 +269,7 @@
 
     const chatForm = document.getElementById("chatForm");
     const userInput = document.getElementById("userInput");
+    const stopBtn = document.getElementById("stopBtn");
     const sendBtn = document.getElementById("sendBtn");
 
     const keyModal = document.getElementById("keyModal");
@@ -266,8 +281,10 @@
 
     const promptModal = document.getElementById("promptModal");
     const promptFileStatus = document.getElementById("promptFileStatus");
+    const specPills = document.getElementById("specPills");
     const promptEditor = document.getElementById("promptEditor");
     const promptCharCount = document.getElementById("promptCharCount");
+    const copyPromptBtn = document.getElementById("copyPromptBtn");
     const reloadPromptBtn = document.getElementById("reloadPromptBtn");
 
     // App State
@@ -280,9 +297,23 @@
     ];
     let chatHistory = [];
     let isGenerating = false;
+    let activeAbortController = null;
     let pendingPromptAfterKey = "";
+    let lastModalTrigger = null;
 
-    // Custom Model Dropdown Logic
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updatePromptCount() {
+      promptCharCount.textContent = `${promptEditor.value.length.toLocaleString()} chars · Session-only edits`;
+    }
+
+    // Model Dropdown
     function setModelMenuOpen(isOpen) {
       modelDropdown.classList.toggle("open", isOpen);
       modelTrigger.setAttribute("aria-expanded", String(isOpen));
@@ -294,7 +325,7 @@
       renderModelOptions();
     }
 
-    function renderModelOptions() {
+        function renderModelOptions() {
       modelList.innerHTML = "";
       for (const id of availableModels) {
         const btn = document.createElement("button");
@@ -333,16 +364,9 @@
       }
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && modelDropdown.classList.contains("open")) {
-        setModelMenuOpen(false);
-        modelTrigger.focus();
-      }
-    });
-
     renderModelOptions();
 
-    // Initialize API Key from localStorage
+    // BYOK Key Management
     const storedKey = localStorage.getItem(STORAGE_KEY);
     if (storedKey) {
       setApiKey(storedKey, true);
@@ -369,7 +393,6 @@
       inlineKeyCard.classList.toggle("hidden", hasKey);
     }
 
-    // Inline Key Setup Handlers
     inlineKeySaveBtn.addEventListener("click", () => {
       const val = inlineKeyInput.value.trim();
       if (!val) {
@@ -378,6 +401,11 @@
       }
       setApiKey(val, inlineRememberChk.checked);
       inlineKeyInput.value = "";
+      if (pendingPromptAfterKey) {
+        const queued = pendingPromptAfterKey;
+        pendingPromptAfterKey = "";
+        sendMessage(queued);
+      }
     });
 
     inlineKeyInput.addEventListener("keydown", (e) => {
@@ -387,12 +415,30 @@
       }
     });
 
-    // Modal Controls
+    // Modals & Focus Management
+    function openModal(modalEl, triggerEl = null, focusTarget = null) {
+      lastModalTrigger = triggerEl;
+      modalEl.classList.add("open");
+      if (focusTarget) {
+        requestAnimationFrame(() => focusTarget.focus());
+      }
+    }
+
+    function closeModal(modalEl) {
+      if (!modalEl.classList.contains("open")) return;
+      modalEl.classList.remove("open");
+      if (lastModalTrigger && document.body.contains(lastModalTrigger)) {
+        lastModalTrigger.focus();
+      }
+      lastModalTrigger = null;
+    }
+
     openKeyModalBtn.addEventListener("click", () => {
       modalKeyInput.value = apiKey;
+      modalKeyInput.type = "password";
+      toggleModalKeyBtn.textContent = "Show";
       modalRememberChk.checked = Boolean(localStorage.getItem(STORAGE_KEY));
-      keyModal.classList.add("open");
-      modalKeyInput.focus();
+      openModal(keyModal, openKeyModalBtn, modalKeyInput);
     });
 
     toggleModalKeyBtn.addEventListener("click", () => {
@@ -403,7 +449,7 @@
 
     saveModalKeyBtn.addEventListener("click", () => {
       setApiKey(modalKeyInput.value, modalRememberChk.checked);
-      keyModal.classList.remove("open");
+      closeModal(keyModal);
       if (apiKey && pendingPromptAfterKey) {
         const queued = pendingPromptAfterKey;
         pendingPromptAfterKey = "";
@@ -413,30 +459,53 @@
 
     clearKeyBtn.addEventListener("click", () => {
       setApiKey("", false);
-      keyModal.classList.remove("open");
+      closeModal(keyModal);
     });
 
     openPromptModalBtn.addEventListener("click", () => {
-      promptModal.classList.add("open");
+      openModal(promptModal, openPromptModalBtn, promptEditor);
     });
 
     document.querySelectorAll("[data-close]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.getElementById(btn.dataset.close).classList.remove("open");
+        const target = document.getElementById(btn.dataset.close);
+        if (target) closeModal(target);
       });
     });
 
     [keyModal, promptModal].forEach((backdrop) => {
       backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) backdrop.classList.remove("open");
+        if (e.target === backdrop) closeModal(backdrop);
       });
     });
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (promptModal.classList.contains("open")) {
+        closeModal(promptModal);
+      } else if (keyModal.classList.contains("open")) {
+        closeModal(keyModal);
+      } else if (modelDropdown.classList.contains("open")) {
+        setModelMenuOpen(false);
+        modelTrigger.focus();
+      }
+    });
+
+    // Load prompt.txt and specs/*.md
     let promptReadyPromise = null;
 
-    // Load external prompt.txt and modular spec files (fault-tolerant)
+    function renderSpecPills(statuses) {
+      specPills.innerHTML = "";
+      for (const item of statuses) {
+        const pill = document.createElement("span");
+        pill.className = `spec-pill ${item.ok ? "loaded" : "failed"}`;
+        pill.textContent = item.label;
+        specPills.appendChild(pill);
+      }
+    }
+
     async function loadExternalPrompt() {
-      promptFileStatus.textContent = "Loading prompt.txt and specs…";
+      promptFileStatus.textContent = "Loading prompt.txt and specs/*.md…";
       promptFileStatus.style.color = "var(--text-muted)";
 
       const cacheBust = `t=${Date.now()}`;
@@ -453,40 +522,52 @@
 
       const loaded = [];
       const failed = [];
+      const pillStatuses = [];
 
-      for (const result of results) {
+      results.forEach((result, idx) => {
+        const shortLabel = allPaths[idx].replace(/^\.\//, "");
         if (result.status === "fulfilled" && result.value.text) {
-          loaded.push(result.value.text);
-        } else if (result.status === "rejected") {
-          failed.push(result.reason.message);
+          loaded.push(`--- ${shortLabel} ---\n${result.value.text}`);
+          pillStatuses.push({ label: shortLabel, ok: true });
+        } else {
+          const reason = result.status === "rejected"
+            ? result.reason.message
+            : `${shortLabel} (empty)`;
+          failed.push(reason);
+          pillStatuses.push({ label: shortLabel, ok: false });
         }
-      }
+      });
+
+      renderSpecPills(pillStatuses);
 
       if (loaded.length > 0) {
-        const combinedText = loaded.join("\n\n");
-        promptEditor.value = combinedText;
-        promptCharCount.textContent = `${combinedText.length.toLocaleString()} chars`;
+        promptEditor.value = loaded.join("\n\n");
+        updatePromptCount();
       } else if (!promptEditor.value.trim()) {
         promptEditor.value = "You are the AI assistant for our Engineering IV GoKart project.";
+        updatePromptCount();
       }
 
       if (failed.length === 0) {
-        promptFileStatus.textContent = `Loaded prompt.txt + ${SPEC_FILES.length} spec files (edits below apply to this session)`;
+        promptFileStatus.textContent = `Loaded prompt.txt + ${SPEC_FILES.length} spec files. Edits apply to this session only.`;
         promptFileStatus.style.color = "var(--ok)";
       } else {
-        promptFileStatus.textContent = `Loaded ${loaded.length}/${allPaths.length} files. Failed: ${failed.join(", ")}`;
+        const localHint = window.location.protocol === "file:"
+          ? " Run a local HTTP server (e.g., python -m http.server 8000) instead of file://."
+          : "";
+        promptFileStatus.textContent = `Loaded ${loaded.length}/${allPaths.length} files.${localHint}`;
         promptFileStatus.style.color = "var(--err)";
-        appendBanner(`Warning: Could not load ${failed.join(", ")}`, true);
+        appendBanner(`Could not load ${failed.join(", ")}.${localHint}`, true);
       }
     }
 
-    promptEditor.addEventListener("input", () => {
-      promptCharCount.textContent = `${promptEditor.value.length.toLocaleString()} chars`;
+    promptEditor.addEventListener("input", updatePromptCount);
+    reloadPromptBtn.addEventListener("click", loadExternalPrompt);
+    copyPromptBtn.addEventListener("click", () => {
+      copyTextToClipboard(promptEditor.value, copyPromptBtn);
     });
 
-    reloadPromptBtn.addEventListener("click", loadExternalPrompt);
-
-    // Refresh Available Gemini Models
+    // Refresh Available Models
     refreshModelsBtn.addEventListener("click", async (e) => {
       e.stopPropagation();
 
@@ -537,16 +618,18 @@
       }
     });
 
-    // Safe Markdown Renderer (Tables, Lists, Blockquotes, Code, Links, Headings)
-    function formatInlineMarkdown(text) {
+
+    // Safe Markdown Renderer
+    function formatInlineMarkdown(rawEscapedText) {
       const inlineCodes = [];
-      let out = text.replace(/`([^`]+)`/g, (_, code) => {
+      let out = rawEscapedText.replace(/`([^`]+)`/g, (_, code) => {
         const idx = inlineCodes.push(`<code>${code}</code>`) - 1;
         return `@@INLINECODE_${idx}@@`;
       });
 
       out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
-        return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        const safeUrl = escapeHtml(url);
+        return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
       });
 
       out = out.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
@@ -580,19 +663,14 @@
     }
 
     function renderSafeMarkdown(rawText) {
-      const escaped = rawText
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+      const escaped = escapeHtml(rawText);
 
       const codeBlocks = [];
-      // Completed fenced code blocks
       let text = escaped.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_, code) => {
         const idx = codeBlocks.push(`<pre><code>${code.replace(/\n$/, "")}</code></pre>`) - 1;
         return `@@CODEBLOCK_${idx}@@`;
       });
 
-      // Handle unclosed fenced code block gracefully during live streaming
       text = text.replace(/```[^\n]*\n?([\s\S]*)$/, (_, code) => {
         const idx = codeBlocks.push(`<pre><code>${code}</code></pre>`) - 1;
         return `@@CODEBLOCK_${idx}@@`;
@@ -617,7 +695,6 @@
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
 
-        // Markdown Tables
         if (i + 1 < lines.length && line.includes("|") && isTableSeparator(lines[i + 1])) {
           closeBlocks();
           const headers = parseTableCells(line);
@@ -714,13 +791,14 @@
     }
 
     function copyTextToClipboard(text, btnEl) {
+      const labelEl = btnEl.querySelector("span");
       const markCopied = () => {
         btnEl.classList.add("copied");
-        btnEl.innerHTML = `${CHECK_ICON_SVG}<span>Copied</span>`;
+        if (labelEl) labelEl.textContent = "Copied";
         clearTimeout(btnEl._resetTimer);
         btnEl._resetTimer = setTimeout(() => {
           btnEl.classList.remove("copied");
-          btnEl.innerHTML = `${COPY_ICON_SVG}<span>Copy</span>`;
+          if (labelEl) labelEl.textContent = btnEl.dataset.defaultLabel || "Copy";
         }, 2000);
       };
 
@@ -757,10 +835,19 @@
       scrollToBottom(true);
     }
 
-    function appendBotTurn() {
+    function hideAllRetryButtons() {
+      messagesContainer.querySelectorAll(".retry-btn").forEach((btn) => {
+        btn.classList.add("hidden");
+      });
+    }
+
+    function appendBotTurn(promptForRetry = "") {
       welcomeScreen.classList.add("hidden");
+      hideAllRetryButtons();
+
       const row = document.createElement("div");
       row.className = "msg-row bot";
+      row.dataset.retryPrompt = promptForRetry;
       row.innerHTML = `
         <div class="bot-turn">
           <div class="bot-avatar">IV</div>
@@ -769,8 +856,11 @@
               <div class="typing-dots"><span></span><span></span><span></span></div>
             </div>
             <div class="bot-actions hidden">
-              <button type="button" class="copy-btn" title="Copy response">
+              <button type="button" class="action-chip-btn copy-btn" data-default-label="Copy" title="Copy response">
                 ${COPY_ICON_SVG}<span>Copy</span>
+              </button>
+              <button type="button" class="action-chip-btn retry-btn" title="Regenerate response">
+                ${RETRY_ICON_SVG}<span>Regenerate</span>
               </button>
             </div>
           </div>
@@ -782,8 +872,20 @@
       const contentEl = row.querySelector(".bot-content");
       const actionsEl = row.querySelector(".bot-actions");
       const copyBtn = row.querySelector(".copy-btn");
+      const retryBtn = row.querySelector(".retry-btn");
 
-      return { row, contentEl, actionsEl, copyBtn };
+      retryBtn.addEventListener("click", () => {
+        if (isGenerating || !row.dataset.retryPrompt) return;
+        const retryText = row.dataset.retryPrompt;
+        if (chatHistory.length >= 2 && chatHistory[chatHistory.length - 1].role === "model") {
+          chatHistory.pop();
+          chatHistory.pop();
+        }
+        row.remove();
+        sendMessage(retryText, { skipAppendUser: true });
+      });
+
+      return { row, contentEl, actionsEl, copyBtn, retryBtn };
     }
 
     function appendBanner(text, isError = false) {
@@ -795,7 +897,23 @@
       scrollToBottom(true);
     }
 
-    async function sendMessage(text) {
+    function setGeneratingState(generating) {
+      isGenerating = generating;
+      sendBtn.disabled = generating;
+      stopBtn.classList.toggle("hidden", !generating);
+      newChatBtn.disabled = generating;
+      messagesContainer.querySelectorAll(".retry-btn").forEach((btn) => {
+        btn.disabled = generating;
+      });
+    }
+
+    stopBtn.addEventListener("click", () => {
+      if (activeAbortController) {
+        activeAbortController.abort();
+      }
+    });
+
+    async function sendMessage(text, options = {}) {
       if (isGenerating) return;
       const trimmed = text.trim();
       if (!trimmed) return;
@@ -806,19 +924,22 @@
         return;
       }
 
-      // Ensure prompt.txt and specs/*.md have finished loading before first send
       if (promptReadyPromise) {
         await promptReadyPromise;
       }
 
-      appendUserMessage(trimmed);
+      if (!options.skipAppendUser) {
+        appendUserMessage(trimmed);
+      }
+
       const pendingTurn = { role: "user", parts: [{ text: trimmed }] };
       const requestContents = [...chatHistory, pendingTurn];
 
-      isGenerating = true;
-      sendBtn.disabled = true;
-      const botTurn = appendBotTurn();
+      setGeneratingState(true);
+      activeAbortController = new AbortController();
+      const botTurn = appendBotTurn(trimmed);
       let fullReply = "";
+      let wasAborted = false;
 
       try {
         const model = selectedModel.replace(/^models\//, "");
@@ -842,7 +963,8 @@
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: activeAbortController.signal
         });
 
         if (!response.ok) {
@@ -852,7 +974,7 @@
             errMsg = errData?.error?.message || errMsg;
           } catch (_) {}
           if (response.status === 429) {
-            errMsg = "Rate limit reached on your API key. Wait a few seconds or switch to gemini-3.5-flash-lite.";
+            errMsg = "Rate limit reached on your API key. Wait a few seconds or switch models.";
           }
           throw new Error(errMsg);
         }
@@ -899,15 +1021,27 @@
           }
         }
 
-        // Flush any trailing buffered SSE data
         sseBuffer += decoder.decode();
         if (sseBuffer.trim()) {
           for (const line of sseBuffer.split(/\r?\n/)) {
             processSseLine(line);
           }
         }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          wasAborted = true;
+        } else {
+          if (!fullReply.trim()) {
+            botTurn.row.remove();
+          }
+          appendBanner(`Error: ${err.message}`, true);
+        }
+      } finally {
+        activeAbortController = null;
+      }
 
-        const finalText = fullReply.trim() || "No response returned by the model.";
+      if (fullReply.trim() || wasAborted) {
+        const finalText = fullReply.trim() || "Generation stopped before any text was returned.";
         botTurn.contentEl.innerHTML = renderSafeMarkdown(finalText);
         botTurn.actionsEl.classList.remove("hidden");
         botTurn.copyBtn.addEventListener("click", () => {
@@ -916,20 +1050,13 @@
 
         chatHistory.push(pendingTurn);
         chatHistory.push({ role: "model", parts: [{ text: finalText }] });
-      } catch (err) {
-        if (!fullReply.trim()) {
-          botTurn.row.remove();
-        }
-        appendBanner(`Error: ${err.message}`, true);
-      } finally {
-        isGenerating = false;
-        sendBtn.disabled = false;
-        scrollToBottom(false);
-        userInput.focus();
       }
+
+      setGeneratingState(false);
+      scrollToBottom(false);
+      userInput.focus();
     }
 
-    // Auto-resize composer textarea & handle Enter vs Shift+Enter
     userInput.addEventListener("input", () => {
       userInput.style.height = "auto";
       userInput.style.height = `${Math.min(userInput.scrollHeight, 180)}px`;
@@ -959,6 +1086,7 @@
     });
 
     newChatBtn.addEventListener("click", () => {
+      if (isGenerating) return;
       chatHistory = [];
       messagesContainer.innerHTML = "";
       welcomeScreen.classList.remove("hidden");
